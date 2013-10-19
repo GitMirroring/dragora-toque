@@ -1,0 +1,325 @@
+This is toque.info, produced by makeinfo version 4.13 from
+toque.texinfo.
+
+INFO-DIR-SECTION Build systems
+START-INFO-DIR-ENTRY
+* Toque: (toque).               A source builder based on recipes
+END-INFO-DIR-ENTRY
+
+
+File: toque.info,  Node: Top,  Next: Introduction,  Up: (dir)
+
+Toque Manual
+************
+
+This manual is for Toque (version 0.1-pre26, 26 August 2013).
+
+* Menu:
+
+* Introduction::          Purpose and features of toque
+* Invoking toque::        Command line interface
+* The toquerc file::      The toque configuration file
+* Recipes::               Recipes tell toque what to do
+* Using variables::       How to use variables in toque
+* Special variables::     Some important variables and their meanings
+* Examples::              A small tutorial with examples
+* Problems::              Reporting bugs
+* Concept index::         Index of concepts
+
+
+   Copyright (C) 2012, 2013 Antonio Diaz Diaz.
+
+   This manual is free documentation: you have unlimited permission to
+copy, distribute and modify it.
+
+
+File: toque.info,  Node: Introduction,  Next: Invoking toque,  Prev: Top,  Up: Top
+
+1 Introduction
+**************
+
+Toque is a source builder based on recipes.
+
+   A recipe is a file telling toque what to do. Most often, the recipe
+tells toque how to build a binary package from a source tarball.
+
+
+File: toque.info,  Node: Invoking toque,  Next: The toquerc file,  Prev: Introduction,  Up: Top
+
+2 Invoking toque
+****************
+
+The format for running toque is:
+
+     toque [OPTIONS] [VARIABLES] RECIPE_NAMES
+
+   Where VARIABLES are definitions in the form 'name=value'.
+
+   Toque supports the following options:
+
+`-h'
+`--help'
+     Print an informative help message describing the options and exit.
+
+`-V'
+`--version'
+     Print the version number of toque on the standard output and exit.
+
+`-k'
+`--keep'
+     Keep (don't delete) `${srcdir}' and `${destdir}' after the build.
+
+`-n'
+`--nopkg'
+     Don't create a .tlz package with the contents of `${destdir}'.
+
+`-N'
+`--no-rcfile'
+     Don't try to read the runtime configuration file `toquerc'.
+
+`-o DIR'
+`--outdir=DIR'
+     Directory where the produced packages are written. Its value is
+     available in the recipe through the variable `${outdir}'. If not
+     specified, it defaults to `/tmp/packages'.
+
+`-q'
+`--quiet'
+     Quiet operation. Suppress all messages.
+
+`-s WHAT'
+`--strip=WHAT'
+     Types of symbols to be stripped from executables, shared object
+     files, and current ar archives. Its value is available in the
+     recipe through the variable `${strip}'. Valid values for WHAT are
+     `none' (or the empty string), `debug', `sections', and `unneeded'.
+
+`-t DIR'
+`--tmpdir=DIR'
+     Base temporary directory for compilation. Its value is available
+     in the recipe through the variable `${tmpdir}'. If not specified,
+     it defaults to `/tmp/sources'.
+
+`-v'
+`--verbose'
+     Verbose mode. Further -v's (up to 4) increase the verbosity level.
+
+
+   Exit status: 0 for a normal exit, 1 for environmental problems (file
+not found, invalid flags, I/O errors, etc), 2 to indicate a corrupt or
+invalid input file, 3 for an internal consistency error (eg, bug) which
+caused toque to panic.
+
+
+File: toque.info,  Node: The toquerc file,  Next: Recipes,  Prev: Invoking toque,  Up: Top
+
+3 The toquerc file
+******************
+
+
+File: toque.info,  Node: Recipes,  Next: Using variables,  Prev: The toquerc file,  Up: Top
+
+4 Writing recipes
+*****************
+
+A recipe has two parts: a list of variable definitions and the recipe
+proper (which is an augmented shell script). Both parts are separated by
+a line containing the exact string `[build]'.
+
+   Any line beginning with `#' is a comment line.
+
+   An unescaped backslash `\' at the end of a line is treated as a line
+continuation (that is, the backslash and the newline character are
+removed from the input stream and effectively ignored).
+
+   If you want a dollar sign to be passed to the shell, you must double
+it ($$). It is important to keep clear in your mind whether the variable
+you want to reference is a toque variable (use a single dollar sign) or
+a shell variable (use two dollar signs). Shell variables can't be
+referenced in the list of variable definitions.
+
+   The recipe is executed by invoking a new subshell for each line of
+the recipe. Toque intercepts and executes internally any `cd' command
+given in a line by itself, so that it can affect the following lines.
+
+   Be careful to not write any command in the recipe that removes the
+CWD (current working directory). Before removing a directory, change to
+another directory that is not under the directory you want to remove.
+
+
+File: toque.info,  Node: Using variables,  Next: Special variables,  Prev: Recipes,  Up: Top
+
+5 How to use variables
+**********************
+
+A "variable" is a name defined either in the command line, in a recipe,
+or in toquerc to represent a string of text, called the variable's
+"value". These values are substituted by explicit request in the
+definitions of other variables or in calls to external commands.
+
+   Variables can represent lists of file names, options to pass to
+compilers, programs to run, directories to look in for source files,
+directories to write output in, or anything else you can imagine.
+
+   To set a variable, write a line starting with the name of the
+variable followed by `='. Whatever follows the `=' on the line becomes
+the value. For example,
+
+     docs = AUTHORS COPYING README
+
+   defines a variable named `docs', with the value
+`AUTHORS COPYING README'. Whitespace around the variable name and value
+is ignored.
+
+   A command line argument that contains a `=' specifies the value of a
+variable: `V=X' sets the value of the variable V to X.
+
+   To substitute a variable's value, write a dollar sign followed by the
+name of the variable in braces: `${foo}' is a valid reference to the
+variable `foo'.
+
+   Toque variables are simply expanded, not recursively expanded.
+Therefore you can append something to the current value of a variable
+like this:
+
+     docs = ${docs} NEWS
+
+   Definitions of variables in toque have four levels of precedence.
+Variables defined in the command line override those specified in the
+recipe, while variables defined in the recipe override those specified
+in the toquerc file. Finally, some variables (arch, destdir, outdir,
+srcdir, tmpdir) have default values if they are not defined anywhere.
+
+   Definitions of variables in the command line can only reference
+variables defined in toquerc and variables with default values.
+
+   Definitions of variables in toquerc can only reference variables
+previously defined in toquerc and variables with default values.
+
+   Definitions of variables in the recipe can only reference variables
+defined in the command line, variables previously defined in the recipe,
+variables defined in toquerc, and variables with default values.
+
+
+File: toque.info,  Node: Special variables,  Next: Examples,  Prev: Using variables,  Up: Top
+
+6 Special variables
+*******************
+
+The variable `tmpdir' is the base temporary directory for compilation.
+Its value is available in the recipe as `${tmpdir}', but it can only be
+set with the option `--tmpdir' in the command line or in toquerc. If
+not specified, it defaults to `/tmp/sources'.
+
+   The variable `outdir' is the directory where the produced packages
+are written. Its value is available in the recipe as `${outdir}', but
+it can only be set with the option `--outdir' in the command line or in
+toquerc. If not specified, it defaults to `/tmp/packages'.
+
+   The variable `tardir' is defined in the recipe to the directory
+where the tarball containing the source can be found. The full name of
+the tarball is `${tardir}/${tarname}'. A value of `.' for `tardir' sets
+it to the value of the CWD (current working directory) when toque is
+started.
+
+   The variable `tarname' is defined in the recipe to the name of the
+tarball to be built. Usually is defined as
+`${program}-${version}.tar.EXT', where EXT is the extension of the
+compression format used.
+
+   The two variables `srcdir' and `destdir' can be defined in toquerc
+or in the recipe, as any other variable, but if they are not, toque
+uses default values for them when building the package.
+
+   `srcdir' contains the source code to be compiled, and defaults to
+`${tmpdir}/${program}-${version}'.
+
+   `destdir' is the place where the built package will be installed,
+and defaults to `${tmpdir}/package-${program}'.
+
+   The variables `program', `version', `arch', and `release', are used
+to produce the name of the package in the form
+`${program}-${version}-${arch}+${release}.tlz'. All of them must be
+defined in the recipe (or in toquerc, or in the command line) excepting
+`arch', which has as default value the output of `uname -m'.
+
+   `program': name of the package.
+
+   `version': version of the package.
+
+   `arch': architecture of the package.
+
+   `release': release number of the package. It is recommended to
+increase this number after any significant change in the recipe is made.
+
+   If the variable `nopkg' is defined to "yes", the package won't be
+created.
+
+   If the variable `nostrip' is defined to "yes", the files won't be
+stripped even if the variable `strip' is set.
+
+
+File: toque.info,  Node: Examples,  Next: Problems,  Prev: Special variables,  Up: Top
+
+7 A small tutorial with examples
+********************************
+
+Put some examples here.
+
+
+File: toque.info,  Node: Problems,  Next: Concept index,  Prev: Examples,  Up: Top
+
+8 Reporting bugs
+****************
+
+There are probably bugs in toque. There are certainly errors and
+omissions in this manual. If you report them, they will get fixed. If
+you don't, no one will ever know about them and they will remain unfixed
+for all eternity, if not longer.
+
+   If you find a bug in toque, please send electronic mail to
+<toque-bug@nongnu.org>. Include the version number, which you can find
+by running `toque --version'.
+
+
+File: toque.info,  Node: Concept index,  Prev: Problems,  Up: Top
+
+Concept index
+*************
+
+ [index ]
+* Menu:
+
+* bugs:                                  Problems.              (line 6)
+* examples:                              Examples.              (line 6)
+* getting help:                          Problems.              (line 6)
+* introduction:                          Introduction.          (line 6)
+* invoking:                              Invoking toque.        (line 6)
+* options:                               Invoking toque.        (line 6)
+* recipes:                               Recipes.               (line 6)
+* special variables:                     Special variables.     (line 6)
+* the toquerc file:                      The toquerc file.      (line 6)
+* usage:                                 Invoking toque.        (line 6)
+* using variables:                       Using variables.       (line 6)
+* version:                               Invoking toque.        (line 6)
+
+
+
+Tag Table:
+Node: Top213
+Node: Introduction1015
+Node: Invoking toque1314
+Node: The toquerc file3175
+Node: Recipes3308
+Node: Using variables4633
+Node: Special variables6869
+Node: Examples9222
+Node: Problems9404
+Node: Concept index9931
+
+End Tag Table
+
+
+Local Variables:
+coding: iso-8859-15
+End:

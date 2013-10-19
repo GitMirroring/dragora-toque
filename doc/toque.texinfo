@@ -1,0 +1,317 @@
+\input texinfo @c -*-texinfo-*-
+@c %**start of header
+@setfilename toque.info
+@documentencoding ISO-8859-15
+@settitle Toque Manual
+@finalout
+@c %**end of header
+
+@set UPDATED 26 August 2013
+@set VERSION 0.1-pre26
+
+@dircategory Build systems
+@direntry
+* Toque: (toque).               A source builder based on recipes
+@end direntry
+
+
+@ifnothtml
+@titlepage
+@title Toque
+@subtitle A source builder based on recipes
+@subtitle for Toque version @value{VERSION}, @value{UPDATED}
+@author by Antonio Diaz Diaz and Matias A. Fonzo
+
+@page
+@vskip 0pt plus 1filll
+@end titlepage
+
+@contents
+@end ifnothtml
+
+@node Top
+@top
+
+This manual is for Toque (version @value{VERSION}, @value{UPDATED}).
+
+@menu
+* Introduction::          Purpose and features of toque
+* Invoking toque::        Command line interface
+* The toquerc file::      The toque configuration file
+* Recipes::               Recipes tell toque what to do
+* Using variables::       How to use variables in toque
+* Special variables::     Some important variables and their meanings
+* Examples::              A small tutorial with examples
+* Problems::              Reporting bugs
+* Concept index::         Index of concepts
+@end menu
+
+@sp 1
+Copyright @copyright{} 2012, 2013 Antonio Diaz Diaz.
+
+This manual is free documentation: you have unlimited permission
+to copy, distribute and modify it.
+
+
+@node Introduction
+@chapter Introduction
+@cindex introduction
+
+Toque is a source builder based on recipes.
+
+A recipe is a file telling toque what to do. Most often, the recipe
+tells toque how to build a binary package from a source tarball.
+
+
+@node Invoking toque
+@chapter Invoking toque
+@cindex invoking
+@cindex options
+@cindex usage
+@cindex version
+
+The format for running toque is:
+
+@example
+toque [@var{options}] [@var{variables}] @var{recipe_names}
+@end example
+
+Where @var{variables} are definitions in the form 'name=value'.
+
+Toque supports the following options:
+
+@table @samp
+@item -h
+@itemx --help
+Print an informative help message describing the options and exit.
+
+@item -V
+@itemx --version
+Print the version number of toque on the standard output and exit.
+
+@item -k
+@itemx --keep
+Keep (don't delete) @samp{$@{srcdir@}} and @samp{$@{destdir@}} after the
+build.
+
+@item -n
+@itemx --nopkg
+Don't create a .tlz package with the contents of @samp{$@{destdir@}}.
+
+@item -N
+@itemx --no-rcfile
+Don't try to read the runtime configuration file @samp{toquerc}.
+
+@item -o @var{dir}
+@itemx --outdir=@var{dir}
+Directory where the produced packages are written. Its value is
+available in the recipe through the variable @samp{$@{outdir@}}. If not
+specified, it defaults to @samp{/tmp/packages}.
+
+@item -q
+@itemx --quiet
+Quiet operation. Suppress all messages.
+
+@item -s @var{what}
+@itemx --strip=@var{what}
+Types of symbols to be stripped from executables, shared object files,
+and current ar archives. Its value is available in the recipe through
+the variable @samp{$@{strip@}}. Valid values for @var{what} are
+@samp{none} (or the empty string), @samp{debug}, @samp{sections}, and
+@samp{unneeded}.
+
+@item -t @var{dir}
+@itemx --tmpdir=@var{dir}
+Base temporary directory for compilation. Its value is available in the
+recipe through the variable @samp{$@{tmpdir@}}. If not specified, it
+defaults to @samp{/tmp/sources}.
+
+@item -v
+@itemx --verbose
+Verbose mode. Further -v's (up to 4) increase the verbosity level.
+
+@end table
+
+Exit status: 0 for a normal exit, 1 for environmental problems (file not
+found, invalid flags, I/O errors, etc), 2 to indicate a corrupt or
+invalid input file, 3 for an internal consistency error (eg, bug) which
+caused toque to panic.
+
+@node The toquerc file
+@chapter The toquerc file
+@cindex the toquerc file
+
+
+@node Recipes
+@chapter Writing recipes
+@cindex recipes
+
+A recipe has two parts: a list of variable definitions and the recipe
+proper (which is an augmented shell script). Both parts are separated by
+a line containing the exact string @samp{[build]}.
+
+Any line beginning with @samp{#} is a comment line.
+
+An unescaped backslash @samp{\} at the end of a line is treated as a
+line continuation (that is, the backslash and the newline character are
+removed from the input stream and effectively ignored).
+
+If you want a dollar sign to be passed to the shell, you must double it
+($$). It is important to keep clear in your mind whether the variable
+you want to reference is a toque variable (use a single dollar sign) or
+a shell variable (use two dollar signs). Shell variables can't be
+referenced in the list of variable definitions.
+
+The recipe is executed by invoking a new subshell for each line of the
+recipe. Toque intercepts and executes internally any @samp{cd} command
+given in a line by itself, so that it can affect the following lines.
+
+Be careful to not write any command in the recipe that removes the CWD
+(current working directory). Before removing a directory, change to
+another directory that is not under the directory you want to remove.
+
+
+@node Using variables
+@chapter How to use variables
+@cindex using variables
+
+A "variable" is a name defined either in the command line, in a recipe,
+or in toquerc to represent a string of text, called the variable's
+"value". These values are substituted by explicit request in the
+definitions of other variables or in calls to external commands.
+
+Variables can represent lists of file names, options to pass to
+compilers, programs to run, directories to look in for source files,
+directories to write output in, or anything else you can imagine.
+
+To set a variable, write a line starting with the name of the variable
+followed by @samp{=}. Whatever follows the @samp{=} on the line becomes
+the value. For example,
+
+@example
+docs = AUTHORS COPYING README
+@end example
+
+defines a variable named @samp{docs}, with the value
+@w{@samp{AUTHORS COPYING README}}. Whitespace around the variable name
+and value is ignored.
+
+A command line argument that contains a @samp{=} specifies the value of
+a variable: @samp{V=X} sets the value of the variable V to X.
+
+To substitute a variable's value, write a dollar sign followed by the
+name of the variable in braces: @samp{$@{foo@}} is a valid reference to
+the variable @samp{foo}.
+
+Toque variables are simply expanded, not recursively expanded. Therefore
+you can append something to the current value of a variable like this:
+
+@example
+docs = $@{docs@} NEWS
+@end example
+
+Definitions of variables in toque have four levels of precedence.
+Variables defined in the command line override those specified in the
+recipe, while variables defined in the recipe override those specified
+in the toquerc file. Finally, some variables (arch, destdir, outdir,
+srcdir, tmpdir) have default values if they are not defined anywhere.
+
+Definitions of variables in the command line can only reference
+variables defined in toquerc and variables with default values.
+
+Definitions of variables in toquerc can only reference variables
+previously defined in toquerc and variables with default values.
+
+Definitions of variables in the recipe can only reference variables
+defined in the command line, variables previously defined in the recipe,
+variables defined in toquerc, and variables with default values.
+
+
+@node Special variables
+@chapter Special variables
+@cindex special variables
+
+The variable @samp{tmpdir} is the base temporary directory for
+compilation. Its value is available in the recipe as @samp{$@{tmpdir@}},
+but it can only be set with the option @samp{--tmpdir} in the command
+line or in toquerc. If not specified, it defaults to
+@samp{/tmp/sources}.
+
+The variable @samp{outdir} is the directory where the produced packages
+are written. Its value is available in the recipe as @samp{$@{outdir@}},
+but it can only be set with the option @samp{--outdir} in the command
+line or in toquerc. If not specified, it defaults to
+@samp{/tmp/packages}.
+
+The variable @samp{tardir} is defined in the recipe to the directory
+where the tarball containing the source can be found. The full name of
+the tarball is @samp{$@{tardir@}/$@{tarname@}}. A value of @samp{.} for
+@samp{tardir} sets it to the value of the CWD (current working
+directory) when toque is started.
+
+The variable @samp{tarname} is defined in the recipe to the name of the
+tarball to be built. Usually is defined as
+@samp{$@{program@}-$@{version@}.tar.@var{ext}}, where @var{ext} is the
+extension of the compression format used.
+
+The two variables @samp{srcdir} and @samp{destdir} can be defined in
+toquerc or in the recipe, as any other variable, but if they are not,
+toque uses default values for them when building the package.
+
+@samp{srcdir} contains the source code to be compiled, and defaults to
+@samp{$@{tmpdir@}/$@{program@}-$@{version@}}.
+
+@samp{destdir} is the place where the built package will be installed,
+and defaults to @samp{$@{tmpdir@}/package-$@{program@}}.
+
+The variables @samp{program}, @samp{version}, @samp{arch}, and
+@samp{release}, are used to produce the name of the package in the form
+@samp{$@{program@}-$@{version@}-$@{arch@}+$@{release@}.tlz}. All of them
+must be defined in the recipe (or in toquerc, or in the command line)
+excepting @samp{arch}, which has as default value the output of
+@samp{uname -m}.
+
+@samp{program}: name of the package.
+
+@samp{version}: version of the package.
+
+@samp{arch}: architecture of the package.
+
+@samp{release}: release number of the package. It is recommended to
+increase this number after any significant change in the recipe is made.
+
+If the variable @samp{nopkg} is defined to "yes", the package won't be
+created.
+
+If the variable @samp{nostrip} is defined to "yes", the files won't be
+stripped even if the variable @samp{strip} is set.
+
+
+@node Examples
+@chapter A small tutorial with examples
+@cindex examples
+
+Put some examples here.
+
+
+@node Problems
+@chapter Reporting bugs
+@cindex bugs
+@cindex getting help
+
+There are probably bugs in toque. There are certainly errors and
+omissions in this manual. If you report them, they will get fixed. If
+you don't, no one will ever know about them and they will remain unfixed
+for all eternity, if not longer.
+
+If you find a bug in toque, please send electronic mail to
+@email{toque-bug@@nongnu.org}. Include the version number, which you can
+find by running @w{@samp{toque --version}}.
+
+
+@node Concept index
+@unnumbered Concept index
+
+@printindex cp
+
+@bye

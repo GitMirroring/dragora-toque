@@ -1,0 +1,332 @@
+\input texinfo @c -*-texinfo-*-
+@c %**start of header
+@setfilename toque_es.info
+@documentencoding ISO-8859-15
+@settitle Manual de Toque
+@finalout
+@c %**end of header
+
+@set UPDATED 26 de Agosto de 2013
+@set VERSION 0.1-pre26
+
+@dircategory Construcción de sistemas
+@direntry
+* Toque: (toque).               Un constructor de fuente basado en recetas
+@end direntry
+
+
+@ifnothtml
+@titlepage
+@title Toque
+@subtitle Un constructor de fuente basado en recetas
+@subtitle de la versión de Toque @value{VERSION}, @value{UPDATED}
+@author por Matías A. Fonzo y Antonio Díaz Díaz
+
+@page
+@vskip 0pt plus 1filll
+@end titlepage
+
+@contents
+@end ifnothtml
+
+@node Top
+@top
+
+Este manual es para Toque (versión @value{VERSION}, @value{UPDATED}).
+
+@menu
+* Introducción::                Propósito y características de toque
+* Invocando a toque::           Interfaz de línea de comandos
+* Recetas::                     Las recetas le dicen a toque qué hacer
+* Uso de variables::            Cómo utilizar las variables de toque
+* Variables especiales::        Algunas variables importantes y su significado
+* Ejemplos::                    Un pequeño tutorial con ejemplos
+* Problemas::                   Reportando bugs
+* Índice de concepto::          Índice de conceptos
+@end menu
+
+@sp 1
+Copyright @copyright{} 2013 Matías A. Fonzo.
+
+Este manual es documentación libre: usted tiene permiso ilimitado
+para copiar, distribuir y modificar.
+
+
+@node Introducción
+@chapter Introducción
+@cindex introducción
+
+Toque es un constructor de fuente basado en recetas.
+
+Una receta es un archivo que dice a toque qué hacer. Muy a menudo, la
+receta dice a toque como construir un paquete binario de una fuente
+tarball.
+
+Valores de retorno: 0 para una salida normal, 1 para problemas de
+entorno (archivo no encontrado, banderas no válidas, errores de E/S,
+etc), 2 para indicar un archivo de entrada corrupto o inválido, 3 para
+un error de consistencia interna (ej, bug) que provoca un pánico a
+toque.
+
+
+@node Invocando a toque
+@chapter Invocando a toque
+@cindex invocando
+@cindex opciones
+@cindex uso
+@cindex versión
+
+El formato para correr toque es:
+
+@example
+toque [@var{opciones}] [@var{variables}] @var{receta_nombres}
+@end example
+
+Donde @var{variables} son definiciones en la forma 'nombre=valor'.
+
+Toque soporta las siguientes opciones:
+
+@table @samp
+@item -h
+@itemx --help
+Imprime un mensaje de ayuda informativo describiendo las opciones y
+sale.
+
+@item -V
+@itemx --version
+Imprime el número de versión de toque sobre la salida estándar y sale.
+
+@item -k
+@itemx --keep
+Mantener (no borrar) @samp{srcdir} y @samp{destdir} después de la
+construcción.
+
+@item -n
+@itemx --nopkg
+No crear un paquete .tlz con el contenido de @samp{destdir}.
+
+@item -N
+@itemx --no-rcfile
+No intentar leer el fichero de configuración @samp{toquerc}.
+
+@item -o @var{dir}
+@itemx --outdir=@var{dir}
+Directorio de salida del paquete. Su valor está disponible en la receta
+a través de la variable @samp{$@{outdir@}}. Si no se especifica, el
+valor predeterminado es @samp{/tmp/packages}.
+
+@item -q
+@itemx --quiet
+Operación silenciosa. Suprime todos los mensajes.
+
+@item -s @var{que}
+@itemx --strip=@var{que}
+Tipos de símbolos para ser despojado de los archivos ejecutables,
+archivos de objetos compartidos y archivos actuales ar. Su valor está
+disponible en la receta a través de la variable @samp{$@{strip@}}. Los
+valores válidos para @var{que} son @samp{none} (o la cadena vacía),
+@samp{debug}, @samp{sections}, y @samp{unneeded}.
+
+@item -t @var{dir}
+@itemx --tmpdir=@var{dir}
+Directorio temporal base para la compilación. Su valor está disponible
+en la receta a través de la variable @samp{$@{tmpdir@}}. Si no se
+especifica, el valor predeterminado es @samp{/tmp/sources}.
+
+@item -v
+@itemx --verbose
+Modo detallado. Más -v's (hasta 4) incrementa el nivel de verbosidad.
+
+@end table
+
+Valores de retorno: 0 para una salida normal, 1 para problemas de
+entorno (archivo no encontrado, banderas no válidas, errores de E/S,
+etc), 2 para indicar un archivo de entrada corrupto o inválido, 3 para
+un error de consistencia interna (ej, bug) que provoca un pánico a
+toque.
+
+
+@node Recetas
+@chapter Escribiendo recetas
+@cindex recetas
+
+Una receta tiene dos partes: una lista de definiciones de variables y la
+receta adecuada (que es una secuencia de comandos shell aumentada).
+Ambas partes están separadas por una línea que contiene la cadena
+exacta @samp{[build]}.
+
+Cualquier línea que comienza con @samp{#} es una línea de comentario.
+
+Una barra invertida no escapada @samp{\} al final de una línea se trata
+como una continuación de línea (es decir, la barra invertida y el
+carácter de nueva línea se eliminan del flujo de entrada y efectivamente
+ignorados).
+
+Si usted quiere que un signo de dólar sea pasado a la shell (consola),
+debe de duplicarla ($$). Es importante mantener claro en su mente si la
+variable que desea hacer referencia es una variable de toque (utilizar
+un signo de dólar) o una variable de shell (usar dos signos de dólar).
+Las variables de shell no pueden ser referidas en la lista de
+definiciones de variables.
+
+La receta se ejecuta mediante la invocación de un nuevo subshell para
+cada línea de la receta. Toque intercepta y ejecuta internamente
+cualquier comando @samp{cd} dado en una línea por sí mismo, por lo que
+puede afectar a las siguientes líneas.
+
+
+@node Uso de variables
+@chapter Cómo utilizar las variables de toque
+@cindex uso de variables
+
+Una "variable" es un nombre definido, ya sea en la línea de comandos,
+en una receta, o en toquerc para representar una cadena de texto,
+denominado "valor" de la variable. Estos valores son sustituidos por
+solicitud explícita en las definiciones de otras variables o en
+llamadas a comandos externos.
+
+Las variables pueden representar listas de nombres de archivo, opciones
+para pasar a los compiladores, programas para correr, directorios para
+buscar en los archivos de código fuente, directorios para escribir la
+salida, o cualquier otra cosa que puedas imaginar.
+
+Para definir una variable, escriba una línea que comienza con el nombre
+de la variable seguido por @samp{=}. Lo que sigue a @samp{=} en la línea
+se convierte en el valor. Por ejemplo,
+
+@example
+docs = AUTHORS COPYING README
+@end example
+
+Define una variable denominada @samp{docs}, con el valor
+@w{@samp{AUTHORS COPYING README}}. El espacio en blanco alrededor del
+nombre y valor de la variable se ignora.
+
+Un argumento de la línea de comandos que contiene @samp{=} especifica
+el valor de una variable: @samp{V=X} define el valor de la variable
+V a X.
+
+Para sustituir el valor de una variable, escriba un signo de dólar
+seguido por el nombre de la variable entre llaves: @samp{$@{foo@}}
+es una referencia válida a la variable @samp{foo}.
+
+Las variables de toque simplemente son expandidas, no expandido de
+forma recursiva. Por lo tanto usted puede añadir algo al valor
+actual de una variable como esto:
+
+@example
+docs = $@{docs@} NEWS
+@end example
+
+Las definiciones de las variables en toque tienen cuatro niveles de
+prioridad. Las variables definidas en la línea de comandos anulan
+las especificadas en la receta, mientras que las variables definidas
+en la receta anulan las especificadas en el archivo toquerc. Por último,
+algunas variables (arch, destdir, outdir, srcdir, tmpdir) tienen valores
+por defecto si no se definen en cualquier lugar.
+
+Definiciones de las variables de la línea de comandos sólo pueden
+hacer referencia a las variables definidas en toquerc y variables con
+valores por defecto.
+
+Definiciones de las variables en toquerc sólo pueden hacer
+referencia a las variables previamente definidas en toquerc y
+variables con valores por defecto.
+
+Definiciones de las variables de la receta sólo pueden referenciar
+variables definidas en la línea de comandos, variables previamente
+definidas en la receta, variables definidas en toquerc, y variables
+con valores por defecto.
+
+
+@node Variables especiales
+@chapter Variables especiales
+@cindex variables especiales
+
+La variable @samp{tmpdir} es el directorio temporal de base de
+compilación. Su valor está disponible en la receta como
+@samp{$@{tmpdir@}}, pero sólo se puede configurar con la opción
+@samp{--tmpdir} en la línea de comandos o en toquerc. Si no se
+especifica, el valor predeterminado es @samp{/tmp/sources}.
+
+La variable @samp{outdir} es el directorio de salida del paquete, donde
+el paquete creado es guardado. Su valor está disponible en la receta
+como @samp{$@{outdir@}}, se puede configurar con la opción
+@samp{--outdir} en la línea de comandos o en toquerc. Si no se
+especifica, el valor es @samp{/tmp/packages}.
+
+La variable @samp{tardir} es el directorio donde se encuentra el
+archivo tar que contiene la fuente. El nombre completo del tarball
+es @samp{$@{tardir@}/$@{tarname@}}. Un valor de @samp{.} para
+@samp{tardir} lo pone al valor de CWD (Current Working Directory)
+o directorio actual de trabajo cuando comienza toque.
+
+La variable @samp{tarname} indica en la receta el nombre del tarball a
+descomprimir. Usualmente se define como
+@samp{$@{program@}-$@{version@}.tar.@var{ext}}, donde @var{ext} es la
+extensión del formato de compresión usado.
+
+Las dos variables @samp{srcdir} y @samp{destdir} se pueden definir
+en toquerc o en la receta, como cualquier otra variable, pero si
+no son, toque utiliza los valores predeterminados para ellos cuando
+construye el paquete.
+
+@samp{srcdir} contiene el código fuente a ser compilado, y por defecto
+es @samp{$@{tmpdir@}/$@{program@}-$@{version@}}.
+
+@samp{destdir} es el lugar donde se instalará el paquete construido,
+y por defecto es @samp{$@{tmpdir@}/package-$@{program@}}.
+
+Las variables @samp{program}, @samp{version}, @samp{arch}, más
+@samp{release}, son partes del nombre del paquete. Se componen como:
+@samp{$@{program@}-$@{version@}-$@{arch@}+$@{release@}.tlz}.
+
+@samp{program} disponible en la receta para establecer el nombre del
+programa o la aplicación.
+
+@samp{version} disponible en la receta para establecer la versión.
+
+@samp{arch} disponible en la receta para hacer uso de su valor
+mediante definición o lectura. Por defecto toque añade un valor
+predeterminado detectando la arquitectura en la que corre.
+
+@samp{release} disponible en la receta para indicar el número de
+construcción. Se sugiere que su valor sea incrementado cuando un
+cambio significativo ocurra en la receta.
+
+Si la variable @samp{nopkg} es definida a "yes", el paquete
+no será creado.
+
+Si la variable @samp{nostrip} es definida a "yes", los archivos
+no serán recortados incluso si la variable @samp{strip} se
+establece.
+
+
+@node Ejemplos
+@chapter Un pequeño tutorial con ejemplos
+@cindex ejemplos
+
+Poner algunos ejemplos aquí.
+
+
+@node Problemas
+@chapter Reportando bugs
+@cindex bugs
+@cindex obtener ayuda
+
+Es probable que existan errores en toque. Es cierto que hay errores y
+omisiones en este manual. Si usted los reporta, ellos serán arreglados.
+Si no, nunca nadie sabrá de ellos y ellos permanecerán sin arreglarse
+por toda la eternidad, si no es más.
+
+Si usted encuentra un error en toque, por favor envíe un correo
+electrónico a @email{toque-bug@@nongnu.org}. Incluya el número de
+versión, que se puede encontrar ejecutando @w{@samp{toque --version}}.
+
+
+@node Índice de concepto
+@unnumbered Índice de concepto
+
+@printindex cp
+
+@bye

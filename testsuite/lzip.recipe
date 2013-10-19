@@ -1,0 +1,35 @@
+program = lzip
+version = 1.14
+release = 1
+
+tardir = ${tmpdir}
+tarname = ${program}-${version}.tar.lz
+jobs = 1
+
+docs = AUTHORS COPYING README
+docdir = /usr/share/doc
+
+configure_args = --prefix=/usr --bindir=/bin
+
+[build]
+cd ${srcdir}
+
+./configure ${configure_args}
+make -j${jobs}
+make install DESTDIR=$destdir
+
+mkdir -p ${destdir}${docdir}/${program}-${version} && \
+  cp -a ${docs} ${destdir}${docdir}/${program}-${version}
+
+if [ -d ${destdir}/usr/share/man ] ; then \
+  cd ${destdir}/usr/share/man && \
+  find . -type f -exec gzip -9 '{}' ';' && \
+  find . -type l | while read file ; do \
+    ln -sf $$(readlink $$file).gz $${file}.gz && \
+    rm $$file ; \
+  done ; \
+fi
+
+echo
+echo "${program}-${version} has been built in ${destdir}"
+echo

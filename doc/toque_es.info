@@ -1,0 +1,339 @@
+This is toque_es.info, produced by makeinfo version 4.13 from
+toque_es.texinfo.
+
+INFO-DIR-SECTION Construcción de sistemas
+START-INFO-DIR-ENTRY
+* Toque: (toque).               Un constructor de fuente basado en recetas
+END-INFO-DIR-ENTRY
+
+
+File: toque_es.info,  Node: Top,  Next: Introducción,  Up: (dir)
+
+Manual de Toque
+***************
+
+Este manual es para Toque (versión 0.1-pre26, 26 de Agosto de 2013).
+
+* Menu:
+
+* Introducción::                Propósito y características de toque
+* Invocando a toque::           Interfaz de línea de comandos
+* Recetas::                     Las recetas le dicen a toque qué hacer
+* Uso de variables::            Cómo utilizar las variables de toque
+* Variables especiales::        Algunas variables importantes y su significado
+* Ejemplos::                    Un pequeño tutorial con ejemplos
+* Problemas::                   Reportando bugs
+* Índice de concepto::          Índice de conceptos
+
+
+   Copyright (C) 2013 Matías A. Fonzo.
+
+   Este manual es documentación libre: usted tiene permiso ilimitado
+para copiar, distribuir y modificar.
+
+
+File: toque_es.info,  Node: Introducción,  Next: Invocando a toque,  Prev: Top,  Up: Top
+
+1 Introducción
+**************
+
+Toque es un constructor de fuente basado en recetas.
+
+   Una receta es un archivo que dice a toque qué hacer. Muy a menudo, la
+receta dice a toque como construir un paquete binario de una fuente
+tarball.
+
+   Valores de retorno: 0 para una salida normal, 1 para problemas de
+entorno (archivo no encontrado, banderas no válidas, errores de E/S,
+etc), 2 para indicar un archivo de entrada corrupto o inválido, 3 para
+un error de consistencia interna (ej, bug) que provoca un pánico a
+toque.
+
+
+File: toque_es.info,  Node: Invocando a toque,  Next: Recetas,  Prev: Introducción,  Up: Top
+
+2 Invocando a toque
+*******************
+
+El formato para correr toque es:
+
+     toque [OPCIONES] [VARIABLES] RECETA_NOMBRES
+
+   Donde VARIABLES son definiciones en la forma 'nombre=valor'.
+
+   Toque soporta las siguientes opciones:
+
+`-h'
+`--help'
+     Imprime un mensaje de ayuda informativo describiendo las opciones y
+     sale.
+
+`-V'
+`--version'
+     Imprime el número de versión de toque sobre la salida estándar y
+     sale.
+
+`-k'
+`--keep'
+     Mantener (no borrar) `srcdir' y `destdir' después de la
+     construcción.
+
+`-n'
+`--nopkg'
+     No crear un paquete .tlz con el contenido de `destdir'.
+
+`-N'
+`--no-rcfile'
+     No intentar leer el fichero de configuración `toquerc'.
+
+`-o DIR'
+`--outdir=DIR'
+     Directorio de salida del paquete. Su valor está disponible en la
+     receta a través de la variable `${outdir}'. Si no se especifica, el
+     valor predeterminado es `/tmp/packages'.
+
+`-q'
+`--quiet'
+     Operación silenciosa. Suprime todos los mensajes.
+
+`-s QUE'
+`--strip=QUE'
+     Tipos de símbolos para ser despojado de los archivos ejecutables,
+     archivos de objetos compartidos y archivos actuales ar. Su valor
+     está disponible en la receta a través de la variable `${strip}'.
+     Los valores válidos para QUE son `none' (o la cadena vacía),
+     `debug', `sections', y `unneeded'.
+
+`-t DIR'
+`--tmpdir=DIR'
+     Directorio temporal base para la compilación. Su valor está
+     disponible en la receta a través de la variable `${tmpdir}'. Si no
+     se especifica, el valor predeterminado es `/tmp/sources'.
+
+`-v'
+`--verbose'
+     Modo detallado. Más -v's (hasta 4) incrementa el nivel de
+     verbosidad.
+
+
+   Valores de retorno: 0 para una salida normal, 1 para problemas de
+entorno (archivo no encontrado, banderas no válidas, errores de E/S,
+etc), 2 para indicar un archivo de entrada corrupto o inválido, 3 para
+un error de consistencia interna (ej, bug) que provoca un pánico a
+toque.
+
+
+File: toque_es.info,  Node: Recetas,  Next: Uso de variables,  Prev: Invocando a toque,  Up: Top
+
+3 Escribiendo recetas
+*********************
+
+Una receta tiene dos partes: una lista de definiciones de variables y la
+receta adecuada (que es una secuencia de comandos shell aumentada).
+Ambas partes están separadas por una línea que contiene la cadena
+exacta `[build]'.
+
+   Cualquier línea que comienza con `#' es una línea de comentario.
+
+   Una barra invertida no escapada `\' al final de una línea se trata
+como una continuación de línea (es decir, la barra invertida y el
+carácter de nueva línea se eliminan del flujo de entrada y efectivamente
+ignorados).
+
+   Si usted quiere que un signo de dólar sea pasado a la shell
+(consola), debe de duplicarla ($$). Es importante mantener claro en su
+mente si la variable que desea hacer referencia es una variable de
+toque (utilizar un signo de dólar) o una variable de shell (usar dos
+signos de dólar).  Las variables de shell no pueden ser referidas en la
+lista de definiciones de variables.
+
+   La receta se ejecuta mediante la invocación de un nuevo subshell para
+cada línea de la receta. Toque intercepta y ejecuta internamente
+cualquier comando `cd' dado en una línea por sí mismo, por lo que puede
+afectar a las siguientes líneas.
+
+
+File: toque_es.info,  Node: Uso de variables,  Next: Variables especiales,  Prev: Recetas,  Up: Top
+
+4 Cómo utilizar las variables de toque
+**************************************
+
+Una "variable" es un nombre definido, ya sea en la línea de comandos,
+en una receta, o en toquerc para representar una cadena de texto,
+denominado "valor" de la variable. Estos valores son sustituidos por
+solicitud explícita en las definiciones de otras variables o en
+llamadas a comandos externos.
+
+   Las variables pueden representar listas de nombres de archivo,
+opciones para pasar a los compiladores, programas para correr,
+directorios para buscar en los archivos de código fuente, directorios
+para escribir la salida, o cualquier otra cosa que puedas imaginar.
+
+   Para definir una variable, escriba una línea que comienza con el
+nombre de la variable seguido por `='. Lo que sigue a `=' en la línea
+se convierte en el valor. Por ejemplo,
+
+     docs = AUTHORS COPYING README
+
+   Define una variable denominada `docs', con el valor
+`AUTHORS COPYING README'. El espacio en blanco alrededor del nombre y
+valor de la variable se ignora.
+
+   Un argumento de la línea de comandos que contiene `=' especifica el
+valor de una variable: `V=X' define el valor de la variable V a X.
+
+   Para sustituir el valor de una variable, escriba un signo de dólar
+seguido por el nombre de la variable entre llaves: `${foo}' es una
+referencia válida a la variable `foo'.
+
+   Las variables de toque simplemente son expandidas, no expandido de
+forma recursiva. Por lo tanto usted puede añadir algo al valor actual
+de una variable como esto:
+
+     docs = ${docs} NEWS
+
+   Las definiciones de las variables en toque tienen cuatro niveles de
+prioridad. Las variables definidas en la línea de comandos anulan las
+especificadas en la receta, mientras que las variables definidas en la
+receta anulan las especificadas en el archivo toquerc. Por último,
+algunas variables (arch, destdir, outdir, srcdir, tmpdir) tienen valores
+por defecto si no se definen en cualquier lugar.
+
+   Definiciones de las variables de la línea de comandos sólo pueden
+hacer referencia a las variables definidas en toquerc y variables con
+valores por defecto.
+
+   Definiciones de las variables en toquerc sólo pueden hacer
+referencia a las variables previamente definidas en toquerc y variables
+con valores por defecto.
+
+   Definiciones de las variables de la receta sólo pueden referenciar
+variables definidas en la línea de comandos, variables previamente
+definidas en la receta, variables definidas en toquerc, y variables con
+valores por defecto.
+
+
+File: toque_es.info,  Node: Variables especiales,  Next: Ejemplos,  Prev: Uso de variables,  Up: Top
+
+5 Variables especiales
+**********************
+
+La variable `tmpdir' es el directorio temporal de base de compilación.
+Su valor está disponible en la receta como `${tmpdir}', pero sólo se
+puede configurar con la opción `--tmpdir' en la línea de comandos o en
+toquerc. Si no se especifica, el valor predeterminado es `/tmp/sources'.
+
+   La variable `outdir' es el directorio de salida del paquete, donde
+el paquete creado es guardado. Su valor está disponible en la receta
+como `${outdir}', se puede configurar con la opción `--outdir' en la
+línea de comandos o en toquerc. Si no se especifica, el valor es
+`/tmp/packages'.
+
+   La variable `tardir' es el directorio donde se encuentra el archivo
+tar que contiene la fuente. El nombre completo del tarball es
+`${tardir}/${tarname}'. Un valor de `.' para `tardir' lo pone al valor
+de CWD (Current Working Directory) o directorio actual de trabajo
+cuando comienza toque.
+
+   La variable `tarname' indica en la receta el nombre del tarball a
+descomprimir. Usualmente se define como
+`${program}-${version}.tar.EXT', donde EXT es la extensión del formato
+de compresión usado.
+
+   Las dos variables `srcdir' y `destdir' se pueden definir en toquerc
+o en la receta, como cualquier otra variable, pero si no son, toque
+utiliza los valores predeterminados para ellos cuando construye el
+paquete.
+
+   `srcdir' contiene el código fuente a ser compilado, y por defecto es
+`${tmpdir}/${program}-${version}'.
+
+   `destdir' es el lugar donde se instalará el paquete construido, y
+por defecto es `${tmpdir}/package-${program}'.
+
+   Las variables `program', `version', `arch', más `release', son
+partes del nombre del paquete. Se componen como:
+`${program}-${version}-${arch}+${release}.tlz'.
+
+   `program' disponible en la receta para establecer el nombre del
+programa o la aplicación.
+
+   `version' disponible en la receta para establecer la versión.
+
+   `arch' disponible en la receta para hacer uso de su valor mediante
+definición o lectura. Por defecto toque añade un valor predeterminado
+detectando la arquitectura en la que corre.
+
+   `release' disponible en la receta para indicar el número de
+construcción. Se sugiere que su valor sea incrementado cuando un cambio
+significativo ocurra en la receta.
+
+   Si la variable `nopkg' es definida a "yes", el paquete no será
+creado.
+
+   Si la variable `nostrip' es definida a "yes", los archivos no serán
+recortados incluso si la variable `strip' se establece.
+
+
+File: toque_es.info,  Node: Ejemplos,  Next: Problemas,  Prev: Variables especiales,  Up: Top
+
+6 Un pequeño tutorial con ejemplos
+**********************************
+
+Poner algunos ejemplos aquí.
+
+
+File: toque_es.info,  Node: Problemas,  Next: Índice de concepto,  Prev: Ejemplos,  Up: Top
+
+7 Reportando bugs
+*****************
+
+Es probable que existan errores en toque. Es cierto que hay errores y
+omisiones en este manual. Si usted los reporta, ellos serán arreglados.
+Si no, nunca nadie sabrá de ellos y ellos permanecerán sin arreglarse
+por toda la eternidad, si no es más.
+
+   Si usted encuentra un error en toque, por favor envíe un correo
+electrónico a <toque-bug@nongnu.org>. Incluya el número de versión, que
+se puede encontrar ejecutando `toque --version'.
+
+
+File: toque_es.info,  Node: Índice de concepto,  Prev: Problemas,  Up: Top
+
+Índice de concepto
+******************
+
+ [index ]
+* Menu:
+
+* bugs:                                  Problemas.             (line 6)
+* ejemplos:                              Ejemplos.              (line 6)
+* introducción:                          Introducción.          (line 6)
+* invocando:                             Invocando a toque.     (line 6)
+* obtener ayuda:                         Problemas.             (line 6)
+* opciones:                              Invocando a toque.     (line 6)
+* recetas:                               Recetas.               (line 6)
+* uso:                                   Invocando a toque.     (line 6)
+* uso de variables:                      Uso de variables.      (line 6)
+* variables especiales:                  Variables especiales.  (line 6)
+* versión:                               Invocando a toque.     (line 6)
+
+
+
+Tag Table:
+Node: Top239
+Node: Introducción1083
+Node: Invocando a toque1695
+Node: Recetas3709
+Node: Uso de variables4994
+Node: Variables especiales7580
+Node: Ejemplos10127
+Node: Problemas10325
+Node: Índice de concepto10896
+
+End Tag Table
+
+
+Local Variables:
+coding: iso-8859-15
+End:
