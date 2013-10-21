@@ -1,0 +1,187 @@
+                          SISTEMA DE PAQUETES
+
+                             Borrador 0.1
+
+Introducción
+
+¿Código fuente o binario?
+
+Un código fuente es el conjunto de instrucciones dadas por los
+programadores a través de un lenguaje de la computación, puede ser leído
+y escrito por las personas. Las computadoras son capaces de entender
+este código o lista de instrucciones si está "interpretado", de modo que
+puedan utilizarlo directamente. La manera de interpretar código por parte
+de las computadoras es la de traducir o "compilar" en un "binario"
+el código fuente, el cual ellas pueden entender.
+
+¿Qué es un paquete?
+
+Es una pieza de software empaquetado, distribuido y listo para ser
+utilizado. Usualmente se empaqueta el software de forma binaria,
+distribuido en un formato específico según el sistema operativo y/o las
+distribuciones de GNU/Linux.
+
+¿Por qué utilizar o crear un paquete?
+
+Por la sencilla razón de fácil distribución.
+
+¿Por qué un gestor de paquetes?
+
+Los paquetes se construyen a partir de las fuentes de origen, muchas de
+las cuales no implementan un método fiable de seguimiento para la
+desinstalación, otras ni siquiera método alguno. Al no haber o no contar
+con un seguimiento de qué es lo que se instala o qué es lo que se
+desinstala surgen las herramientas en respuesta a este problema.
+
+
+Un sistema de paquetes en su esencia consiste en registrar los llamados
+"paquetes de software" con el objetivo de ser instalados en la computadora
+del usuario. Tarea que facilita la instalación, actualización,
+desinstalación y seguimiento de uno o más paquetes de software.
+
+Los paquetes pueden ser tanto paquetes binarios o paquetes de código
+fuente. Los paquetes binarios contienen los archivos necesarios para la
+instalación y el buen funcionamiento del software, pero no los archivos
+de origen. Los archivos del paquete binario están precompilados, por lo
+que normalmente se espera que trabajen en un conjunto limitado de
+arquitecturas.
+
+El seguimiento y manipulación de los paquetes previamente instalados se
+realiza contra una base de datos, ya sea el mismo sistema de archivos;
+una base local externa, o de forma remota.
+
+¿Qué se espera de un gestor de paquetes al manejar paquetes?
+
+Se espera del programa o el conjunto de herramientas del gestor de paquetes,
+lo siguiente:
+
+* Del instalador
+
+  - Que pueda comprobar la integridad del tarball o paquete distribuido
+    antes de instalarlo.
+  - Que ofrezca opciones para advertir qué es lo que instalaría antes de
+    instalarlo.
+  - Que pueda desempaquetar, descomprimir el tarball.
+  - En lo posible que cuente con la habilidad de manejar errores como
+    por ejemplo, ante una interrupción inesperada cuando se instala el
+    paquete (habilidad para resumir).
+  - Que registre el paquete en la base de datos satisfactoriamente,
+    evitando conflictos.
+
+* Del desinstalador
+
+  - Búsqueda del registro del paquete. Puede que busque el registro del
+    paquete si en la línea de comandos no se le ha dado el nombre completo
+    del paquete (búsqueda por segmentos).
+  - Que ofrezca opciones para advertir qué es lo que se desinstalaría.
+  - Análisis de la base de datos para quitar, substraer la información
+    del registro de archivos y directorios a remover.
+  - Habilidad para manejar errores y evitar conflictos ante interrupción
+    inesperada (base de datos, resumir).
+
+* Actualización
+
+Cuando se actualiza un paquete básicamente se realiza primero una
+instalación del paquete y luego la eliminación del o los registros
+previos del paquete.
+
+                                 COMO
+
+El proceso básico es: instalar, actualizar, remover, crear paquetes
+de software.
+
+* Instalador
+
+  - La integridad de los paquetes se pueden comprobar a través de tar(1)
+    (o CRC64):
+    $ tar --use-compress-program=lzip -tf paquete.tlz >/dev/null
+
+  - La opción o las opciones para advertir sobre qué es lo que se va a instalar
+    puede ser a través de tar(1), por ej.:
+    $ tar --use-compress-program=lzip -tvvf paquete.tlz | awk '!/^drwx/'
+    Filtrando con awk(1) o alguna otra cosa la muestra de salida. Para
+    el caso, no muestra los directorios solos, si no la ruta completa de los
+    archivos.
+
+  - Ejemplo de cómo desempaqueta, descomprime en un directorio (por
+    defecto /) a la vez que registra el contenido en la base de datos:
+    ( cd $ROOT/
+      tar \
+       --use-compress-program=lzip \
+       --strip-components=1 --show-stored-names \
+       -xvphlf -
+    ) < paquete.tlz > ${DB}/pkg/$pkgname
+
+    En este ejemplo el contenido del registro es creado como:
+    bin
+    bin/lzip
+    bin/lziprecover
+    usr
+    usr/man
+    usr/man/man1
+    usr/man/man1/lziprecover.1.gz
+    usr/man/man1/lzip.1.gz
+    usr/info
+    usr/info/lzip.info.gz
+    usr/doc
+    usr/doc/lzip-1.12
+    usr/doc/lzip-1.12/COPYING
+    usr/doc/lzip-1.12/README
+    usr/doc/lzip-1.12/AUTHORS
+    usr/doc/lzip-1.12/NEWS
+    usr/doc/lzip-1.12/ChangeLog
+
+  ? Para la habilidad de resumir, quizá haya que usar un archivo de
+    caché.
+
+* Desinstalador
+
+  - Para buscar los registros del paquete tiene que mirar en la base de
+    datos por los nombres o como esté definida la base de datos. Si no
+    se le pasa el nombre completo "paquete.tlz" o
+    "nombre-versión-arquitectura+lanzamiento", que pueda buscar por
+    segmentos: "nombre-versión".
+
+  - Para advertir sobre qué es lo que se desinstalará, obviamente hay
+    que analizar la base de datos y poner condiciones sobre si es un archivo
+    o sobre si es un directorio, imprimir la salida.
+
+  - Para remover un paquete o el contenido instalado, se obtiene la
+    lista completa de registros, útil para saber cuál archivo se debe de
+    mantener y cuáles archivos, directorios se deben de eliminar. Ambas
+    listas, tanto la del paquete como la lista completa deben de estar
+    ordenadas; puede ser usando sort(1) o comm(1), el objetivo es
+    substraer la información, el contenido a eliminar.
+
+* Actualizador
+
+El actualizador en resumen lo que hace es pre-instalar el paquete nuevo,
+remover el paquete viejo, instalar nuevamente el paquete nuevo. Más
+detalles:
+
+  - Verifica en la base de datos si hay un paquete para actualizar.
+    Simplemente chequeando si el archivo se puede leer, caso contrario busca
+    en un loop (for) por un registro, si el registro instalado coincide
+    con el argumento pasado, manos a la obra.
+
+  - Los registros viejos son movidos con otro nombre para removerlos
+    fácilmente.
+
+  - Se pre-instala el paquete nuevo.
+
+  - Se remueven los registros viejos usando el desinstalador, esto
+    implica también posible eliminación de contenido previo o "viejo".
+
+  - Se instala nuevamente el paquete nuevo para estar seguros.
+
+* Estados de salida
+
+Indudablemente hay que definir estados de salida comunes para la
+instalación, desinstalación, actualización, ...
+
+* Base de datos
+
+La base de datos está sujeta a definición: necesitamos definir si va a ser
+un solo archivo conteniendo todos los registros; archivos separados; en un formato
+diferente, o el mismo sistema de archivos.
+
