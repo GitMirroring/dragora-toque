@@ -185,3 +185,15 @@ La base de datos está sujeta a definición: necesitamos definir si va a ser
 un solo archivo conteniendo todos los registros; archivos separados; en un formato
 diferente, o el mismo sistema de archivos.
 
+* Sintaxis
+
+toque <keyword> <options> [files]
+
+* Keywords
+
+build - construir un paquete usando una receta
+verify - verificar la integridad de un paquete
+install - para instalar paquetes.
+remove - para remover paquetes.
+upgrade - para actualizar paquetes.
+query - para la base de datos.
