@@ -181,11 +181,17 @@ instalación, desinstalación, actualización, ...
 
 * Base de datos
 
-La base de datos está sujeta a definición: necesitamos definir si va a ser
-un solo archivo conteniendo todos los registros; archivos separados; en un formato
-diferente, o el mismo sistema de archivos.
+La base de datos está sujeta a definición: necesitamos definir si va a
+ser un solo archivo conteniendo todos los registros; archivos separados;
+en un formato diferente, o el mismo sistema de archivos.
 
-* Sintaxis
+La base de datos contiene 3 listas:
+  - lista del contenido de cada paquete.
+  - lista de dependencias de cada paquete.
+  - lista de todos los ficheros instalados que especifique a que paquete
+    pertenece cada fichero.
+
+* Sintaxis de la línea de comando
 
 toque <keyword> <options> [files]
 
