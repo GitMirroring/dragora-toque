@@ -1,6 +1,6 @@
                           SISTEMA DE PAQUETES
 
-                             Borrador 0.1
+                             Borrador 0.2
 
 Introducción
 
@@ -155,8 +155,8 @@ de software.
 
 * Actualizador
 
-El actualizador en resumen lo que hace es pre-instalar el paquete nuevo,
-remover el paquete viejo, instalar nuevamente el paquete nuevo. Más
+El actualizador en resumen lo que hace es pre-instalar el nuevo paquete,
+remover el viejo paquete e instalar nuevamente el nuevo paquete. Más
 detalles:
 
   - Verifica en la base de datos si hay un paquete para actualizar.
@@ -176,8 +176,24 @@ detalles:
 
 * Estados de salida
 
-Indudablemente hay que definir estados de salida comunes para la
-instalación, desinstalación, actualización, ...
+Valores de retorno:
+
+  0	- Para una salida normal.
+
+  1	- Para problemas de entorno (archivo no encontrado,
+          banderas no válidas, errores de E/S, etc).
+
+  2	- Para indicar un archivo de entrada corrupto o inválido.
+
+  3	- Para un error de consistencia interna (ej, bug) que provoca
+          un pánico a toque.
+
+  10	- Fallo de comprobación de integridad (CRC32 o CRC64, si se
+          implementa...).
+
+  11	- Error de tar (imprime mensaje con el código de error de tar).
+
+  20	- El paquete ya está instalado.
 
 * Base de datos
 
@@ -191,15 +207,156 @@ La base de datos contiene 3 listas:
   - lista de todos los ficheros instalados que especifique a que paquete
     pertenece cada fichero.
 
-* Sintaxis de la línea de comando
+* Sintaxis de la línea de comandos
 
-toque <keyword> <options> [files]
+toque <keyword> <options> [file(s)]
 
 * Keywords
 
-build - construir un paquete usando una receta
-verify - verificar la integridad de un paquete
-install - para instalar paquetes.
-remove - para remover paquetes.
-upgrade - para actualizar paquetes.
-query - para la base de datos.
+build	- Construye un paquete usando recetas.
+verify	- Verifica la integridad de uno o más paquetes.
+install	- Instala los paquetes.
+remove	- Remueve los paquetes.
+upgrade	- Actualiza los paquetes.
+query	- Interroga a la base de datos.
+
+Cada keyword o palabra clave representa la acción que el programa debe
+de tomar. Cada acción puede ofrecer opciones.
+
+* Receta
+
+Una receta tiene dos partes: una lista de definiciones de variables que
+contiene los datos del programa y su receta, una lista de secciones para
+las instrucciones de construcción y empaquetamiento del software.
+
+* Secciones
+
+Las secciones en esencia son funciones internas con nombres especiales
+que toque reconoce, se declaran como:
+
+  nombre_función {
+    argumentos
+  }
+
+El cuerpo de instrucciones está delimitado entre llaves. Cada función
+posee sus propios argumentos.
+
+Las funciones disponibles son: dependencies, conflicts, build,
+description.
+
+  dependencies { }
+     (TODO)
+
+
+  conflicts { }
+
+  Declara una incompatibilidad con respecto al contenido parcial o
+total de un paquete. Se puede argumentar como <ruta/fichero> o como
+<paquete(s)>. Ejemplo:
+
+    Primera forma (contenido parcial):
+
+    conflicts {
+      bin/zcat
+      bin/zgrep
+    }
+
+    Los ficheros listados en este campo se remueven del sistema de
+archivos para instalar este paquete. Asimismo, la entrada (ruta/fichero)
+correspondiente es removida de la lista del contenido del paquete al que
+pertenece.
+
+    Segunda forma (contenido total):
+
+    conflicts {
+      gzip
+    }
+
+    Los paquetes listados en este campo se remueven del sistema de
+archivos para instalar este paquete, eliminando además el registro
+(completo) de la base de datos.
+
+
+  build { }
+
+  Esta es la función principal y esencial que debe de estar presente
+para la receta adecuada (que es una secuencia de comandos shell
+aumentada).
+
+   La receta se ejecuta mediante la invocación de un nuevo subshell para
+cada línea de la receta. Toque intercepta y ejecuta internamente
+cualquier comando `cd' dado en una línea por sí mismo, por lo que puede
+afectar a las siguientes líneas.
+
+   Una barra invertida no escapada `\' al final de una línea se trata
+como una continuación de línea (es decir, la barra invertida y el
+carácter de nueva línea se eliminan del flujo de entrada y efectivamente
+ignorados).
+
+   Si usted quiere que un signo de dólar sea pasado a la shell
+(consola), debe de duplicarla ($$). Es importante mantener claro en su
+mente si la variable que desea hacer referencia es una variable de
+toque (utilizar un signo de dólar) o una variable de shell (usar dos
+signos de dólar).  Las variables de shell no pueden ser referidas en la
+lista de definiciones de variables.
+
+
+  description { }
+
+  Se utiliza para escribir y mostrar en pantalla la descripción de un
+paquete a la hora de instalar, actualizar. La descripción se compone
+como:
+
+  nombre_programa - Breve descripción.
+
+  Descripción.
+  <nueva línea>
+
+  Un ejemplo luce como:
+
+udev - Dynamic device management.
+
+Udev is the device manager for the Linux 2.6 kernel series.
+Its primary function is managing device nodes in /dev.
+
+It is the successor of devfs and hotplug, which means that
+it handles the /dev directory and all user space actions
+when adding/removing devices, including firmware load.
+
+  Sugerencia para el empaquetador:
+
+  La descripción debe de ser en caracteres ASCII, preferentemente
+escrita en el idioma Inglés; 24 líneas y 80 columnas como máximo.
+
+* Sintaxis general en funciones de la receta
+
+Cualquier línea que comienza con `#' es una línea de comentario.
+
+-- COMO secciones --
+
+* Conflictos
+
+  - Si se define como <ruta/fichero>, entonces se necesita algo que
+    analice a la primera y en cualquier posición la presencia de la barra
+    '/'. Por que si el usuario declara:
+
+    conflicts {
+      foo/bar
+      ./foo/bar
+      /foo/bar
+      /foo/bar/baz
+    }
+
+    Tiene que ser válido.
+
+    Cuando se extrae el o los metadatos hay que ver si las entradas
+    coinciden con las entradas en la lista de cada paquete. Si es
+    verdadero, <ruta/fichero> es eliminado del sistema de archivos
+    y su entrada removida de la lista. Por entrada nos referimos a
+    <ruta/fichero>, no a todas las entradas de ficheros que puede
+    tener un paquete. Luego de esta operación se procede a instalar el
+    nuevo paquete.
+
+  - Si se define como <nombre_paquete>, todo su contenido así como su
+    registro es removido antes de instalar el nuevo paquete.
+
