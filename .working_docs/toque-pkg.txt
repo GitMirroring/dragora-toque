@@ -1,6 +1,6 @@
                           SISTEMA DE PAQUETES
 
-                             Borrador 0.2
+                             Borrador 0.3
 
 Introducción
 
@@ -305,7 +305,58 @@ escrita en el idioma Inglés; 24 líneas y 80 columnas como máximo.
 
 Cualquier línea que comienza con `#' es una línea de comentario.
 
--- COMO secciones --
+* Inclusión de la receta
+
+La receta ha de ser incluida en el paquete generado por toque. Esto
+facilita la extracción de los metadatos tales como dependencias,
+conflictos. También permite al empaquetador o al usuario interesado
+saber cómo y con qué opciones se construyó el paquete.
+
+Si no se especifica lo contrario, la variable `recipedir' por defecto es:
+
+  recipedir = ${destdir}/var/lib/toque/recipes/<fichero.recipe>
+
+El valor de `recipedir' es el directorio donde las recetas son
+guardadas.
+
+La operación puede ser realizada como:
+
+  # mkdir -p ${destdir}/var/lib/toque/recipes
+  # cat <ruta>/fichero.recipe > ${destdir}/var/lib/toque/recipes/fichero.recipe
+
+O bien, preservando marca de tiempo, permisos, propietarios:
+
+  # mkdir -p ${destdir}/var/lib/toque/recipes
+  # cp -p <ruta>/fichero.recipe ${destdir}/var/lib/toque/recipes
+
+`recipedir' está sujeta a la creación del paquete. Esto es, si la variable
+especial `nopkg' no es definida a "yes".
+
+* Necesidad de la receta a la hora de instalar
+
+Una receta no debe de ser esencial para la instalación de paquetes o el
+funcionamiento total del programa, ya que nos introduce a dos problemas:
+
+  1. La receta puede no estar disponible.
+  2. La receta está disponible pero no se han definido las secciones
+     para que el progama pueda extraer los metadatos.
+
+Toque tiene que tener la habilidad de poder instalar o actualizar paquetes (que se
+han construido previamente) así como también el paquete que es generado
+de una receta, además para la resolución de dependencias.
+
+Por ejemplo:
+
+  # toque install mipaquete.tlz
+  # toque install mireceta.recipe
+  # toque install mireceta.recipe mipaquete2.tlz
+
+El progama distingue entre las extensiones .tlz y .recipe. Si se trata de
+una receta, toque invoca a 'build' para luego intentar instalar el paquete
+si 'install' ha sido pasado.
+
+
+                           COMO de secciones
 
 * Conflictos
 
