@@ -1,5 +1,5 @@
 /*  Toque - A source builder based on recipes.
-    Copyright (C) 2012, 2013 Antonio Diaz Diaz.
+    Copyright (C) 2012, 2013, 2014 Antonio Diaz Diaz.
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -43,7 +43,7 @@ namespace {
 const char * const     Program_name = "Toque";
 const char * const     program_name = "toque";
 const char * const config_file_name = "toquerc";
-const char * const     program_year = "2013";
+const char * const     program_year = "2014";
 const char * invocation_name = 0;
 
 
@@ -128,7 +128,7 @@ bool no_rcfile = false;
 
 
 void show_error( const char * const msg, const int errcode,
-                     const bool help )
+                 const bool help )
   {
   if( verbosity >= 0 )
     {

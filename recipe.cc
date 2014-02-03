@@ -1,5 +1,5 @@
 /*  Toque - A source builder based on recipes.
-    Copyright (C) 2012, 2013 Antonio Diaz Diaz.
+    Copyright (C) 2012, 2013, 2014 Antonio Diaz Diaz.
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -286,7 +286,8 @@ int Recipe::execute() const
     if( verbosity >= 0 )
       std::fprintf( stderr, "Creating package '%s' in '%s'...\n",
                     name.c_str(), outdir.c_str() );
-    command = "tar -c * | lzip -9v > '" + outdir + '/' + name + '\'';
+    command = "tar -Hustar --owner=root --group=root -c * | lzip -9v > '" +
+              outdir + '/' + name + '\'';
     status = std::system( command.c_str() );
     if( status != 0 ) return cant_execute( command, status );
     }

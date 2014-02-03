@@ -1,6 +1,6 @@
 #! /bin/sh
 # check script for Toque - A source builder based on recipes.
-# Copyright (C) 2012, 2013 Antonio Diaz Diaz.
+# Copyright (C) 2012, 2013, 2014 Antonio Diaz Diaz.
 #
 # This script is free software: you have unlimited permission
 # to copy, distribute and modify it.
@@ -31,14 +31,14 @@ printf .
 "${TOQUE}" -V > /dev/null || fail=1
 printf .
 
-ln -s "${testdir}"/lzip-1.14.tar.lz .
+ln -s "${testdir}"/zutils-1.2.tar.lz .
 echo
-"${TOQUE}" -qNn -o "${tmpdir}"/packages -t "${tmpdir}" "${testdir}"/lzip.recipe > /dev/null || fail=1
+"${TOQUE}" -qNn -o "${tmpdir}"/packages -t "${tmpdir}" "${testdir}"/zutils.recipe > /dev/null || fail=1
 ls packages 2> /dev/null && fail=1
-"${TOQUE}" -qN -o "${tmpdir}"/packages -t "${tmpdir}" "${testdir}"/lzip.recipe > /dev/null || fail=1
-ls packages/lzip-1.14-*+1.tlz || fail=1
-"${TOQUE}" -qN -o "${tmpdir}"/packages -t "${tmpdir}" arch=noarch "${testdir}"/lzip.recipe > /dev/null || fail=1
-ls packages/lzip-1.14-noarch+1.tlz || fail=1
+"${TOQUE}" -qN -o "${tmpdir}"/packages -t "${tmpdir}" "${testdir}"/zutils.recipe > /dev/null || fail=1
+ls packages/zutils-1.2-*+1.tlz || fail=1
+"${TOQUE}" -qN -o "${tmpdir}"/packages -t "${tmpdir}" arch=noarch "${testdir}"/zutils.recipe > /dev/null || fail=1
+ls packages/zutils-1.2-noarch+1.tlz || fail=1
 
 if [ ${fail} = 0 ] ; then
 	echo "tests completed successfully."

@@ -1,5 +1,5 @@
 /*  Toque - A source builder based on recipes.
-    Copyright (C) 2012, 2013 Antonio Diaz Diaz.
+    Copyright (C) 2012, 2013, 2014 Antonio Diaz Diaz.
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -320,6 +320,28 @@ bool Recipe::parse_strip_opts( const std::string & arg )
   }
 
 
+bool Recipe::fill_description( FILE * const f, int & linenum )
+  {
+  std::string s;
+
+  while( true )
+    {
+    const int ch = std::fgetc( f );
+    if( ch == '\n' || ch == EOF )
+      {
+      if( ch == '\n' || s.size() )
+        {
+        ++linenum;
+        if( s == "}" ) return true;
+        description.push_back( s ); s.clear();
+        }
+      if( ch == EOF ) return false;
+      }
+    else s += ch;
+    }
+  }
+
+
 // Returns true if recipe file can be read without errors.
 //
 bool Recipe::read_recipe()
@@ -331,36 +353,70 @@ bool Recipe::read_recipe()
                       filename_, std::strerror( errno ) );
       error_ = true; return false; }
   int linenum = 0;
+  bool section_found = false;
   error_ = false;
 
-  while( true )				// fill symbol table
+  while( !error_ )				// parse recipe
     {
+    std::vector< std::string > * section = 0;
     const std::string & line = RC::my_fgets( f, linenum );
-    if( line.empty() )
-      { if( verbosity >= 0 )
-          std::fprintf( stderr, "%s %d: error: Unexpected End Of File\n",
-                      filename_, linenum );
-        error_ = true; break; }
-    if( line == "[build]" ) break;
-    if( !RC::parse_variable( line, symbol_table, &symbol_table, filename_, linenum ) )
-      { error_ = true; break; }
-    }
-
-  while( !error_ )			// read commands
-    {
-    std::string line = RC::my_fgets( f, linenum );
-    if( line.empty() )			// EOF
+    if( line.empty() )				// EOF
       {
-      if( commands.empty() )
+      if( !section_found )
         { if( verbosity >= 0 )
-            std::fprintf( stderr, "%s %d: error: No commands found\n",
-                        filename_, linenum );
-          error_ = true; }
+            std::fprintf( stderr, "%s %d: error: Unexpected End Of File\n",
+                          filename_, linenum ); error_ = true; }
       break;
       }
-    if( !RC::expand_variables( line, &symbol_table, filename_, linenum ) )
-      { error_ = true; break; }
-    commands.push_back( line );
+    if( line == "build {" ) section = &commands;
+    else if( line == "conflicts {" ) section = &conflicts;
+    else if( line == "dependencies {" ) section = &dependencies;
+    else if( line == "description {" ) section = &description;
+    else				// fill symbol table
+      {
+      if( section_found )
+        { if( verbosity >= 0 )
+            std::fprintf( stderr, "%s %d: error: Unknown section name\n",
+                          filename_, linenum ); error_ = true; break; }
+      if( !RC::parse_variable( line, symbol_table, &symbol_table, filename_, linenum ) )
+        { error_ = true; break; }
+      continue;
+      }
+    section_found = true;
+    if( !section->empty() )
+      { if( verbosity >= 0 )
+          std::fprintf( stderr, "%s %d: error: Repeated section\n",
+                      filename_, linenum );
+        error_ = true; break; }
+    if( section == &description )
+      {
+      if( !fill_description( f, linenum ) )
+        { if( verbosity >= 0 )
+            std::fprintf( stderr, "%s %d: error: Unexpected End Of File\n",
+                        filename_, linenum );
+          error_ = true; }
+      }
+    else while( !error_ )				// read section
+      {
+      std::string line = RC::my_fgets( f, linenum );
+      if( line.empty() )			// EOF
+        { if( verbosity >= 0 )
+            std::fprintf( stderr, "%s %d: error: Unexpected End Of File\n",
+                        filename_, linenum );
+          error_ = true; break; }
+      if( line == "}" )
+        {
+        if( section->empty() )
+          { if( verbosity >= 0 )
+              std::fprintf( stderr, "%s %d: error: Empty section\n",
+                          filename_, linenum );
+            error_ = true; }
+        break;
+        }
+      if( !RC::expand_variables( line, &symbol_table, filename_, linenum ) )
+        { error_ = true; break; }
+      section->push_back( line );
+      }
     }
   std::fclose( f );
   std::string strip;
