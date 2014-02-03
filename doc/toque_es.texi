@@ -6,8 +6,8 @@
 @finalout
 @c %**end of header
 
-@set UPDATED 26 de Agosto de 2013
-@set VERSION 0.1-pre26
+@set UPDATED 3 de Febrero de 2014
+@set VERSION 0.1-pre27
 
 @dircategory Construcción de sistemas
 @direntry
@@ -46,7 +46,7 @@ Este manual es para Toque (versión @value{VERSION}, @value{UPDATED}).
 @end menu
 
 @sp 1
-Copyright @copyright{} 2013 Matías A. Fonzo.
+Copyright @copyright{} 2013, 2014 Matías A. Fonzo.
 
 Este manual es documentación libre: usted tiene permiso ilimitado
 para copiar, distribuir y modificar.

@@ -6,8 +6,8 @@
 @finalout
 @c %**end of header
 
-@set UPDATED 26 August 2013
-@set VERSION 0.1-pre26
+@set UPDATED 3 February 2014
+@set VERSION 0.1-pre27
 
 @dircategory Build systems
 @direntry
@@ -47,7 +47,7 @@ This manual is for Toque (version @value{VERSION}, @value{UPDATED}).
 @end menu
 
 @sp 1
-Copyright @copyright{} 2012, 2013 Antonio Diaz Diaz.
+Copyright @copyright{} 2012, 2013, 2014 Antonio Diaz Diaz.
 
 This manual is free documentation: you have unlimited permission
 to copy, distribute and modify it.
@@ -146,25 +146,41 @@ caused toque to panic.
 @chapter Writing recipes
 @cindex recipes
 
-A recipe has two parts: a list of variable definitions and the recipe
-proper (which is an augmented shell script). Both parts are separated by
-a line containing the exact string @samp{[build]}.
+A recipe has two parts: a list of variable definitions and a list of
+sections. The syntax of a section is:
 
-Any line beginning with @samp{#} is a comment line.
+@example
+section_name @{
+section lines
+@}
+@end example
 
-An unescaped backslash @samp{\} at the end of a line is treated as a
-line continuation (that is, the backslash and the newline character are
-removed from the input stream and effectively ignored).
+The section name is followed by one space and an opening brace. The line
+finishing the section contains just a closing brace. The section names
+currently recognized are @samp{build}, @samp{conflicts},
+@samp{dependencies}, and @samp{description}.
+
+The section @samp{description} is copied literally. For the other
+sections the following syntax rules apply:
+
+@itemize @bullet
+@item Any line beginning with @samp{#} is a comment line.
+
+@item An unescaped backslash @samp{\} at the end of a line is treated as
+a line continuation (that is, the backslash and the newline character
+are removed from the input stream and effectively ignored).
+@end itemize
+
+The @samp{build} section is an augmented shell script. It is executed by
+invoking a new subshell for each line of the @samp{build} section. Toque
+intercepts and executes internally any @samp{cd} command given in a line
+by itself, so that it can affect the following lines.
 
 If you want a dollar sign to be passed to the shell, you must double it
 ($$). It is important to keep clear in your mind whether the variable
 you want to reference is a toque variable (use a single dollar sign) or
 a shell variable (use two dollar signs). Shell variables can't be
 referenced in the list of variable definitions.
-
-The recipe is executed by invoking a new subshell for each line of the
-recipe. Toque intercepts and executes internally any @samp{cd} command
-given in a line by itself, so that it can affect the following lines.
 
 Be careful to not write any command in the recipe that removes the CWD
 (current working directory). Before removing a directory, change to
