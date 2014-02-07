@@ -1,7 +1,6 @@
 #! /bin/sh
 # check script for Toque - A source builder based on recipes.
 # Copyright (C) 2012, 2013, 2014 Antonio Diaz Diaz.
-# Copyright (C) 2014 Matias A. Fonzo.
 #
 # This script is free software: you have unlimited permission
 # to copy, distribute and modify it.
@@ -11,21 +10,14 @@ export LC_ALL
 objdir=`pwd`
 testdir=`cd "$1" ; pwd`
 TOQUE="${objdir}"/toque
-test_integrity() {
-	for package in "$1" ; do
-                echo "$package"
-		if [ ! -f "$package" ] ; then
-			return 1
-		fi
-	done
-}
+framework_failure() { echo "failure in testing framework" ; exit 1 ; }
 
 if [ ! -x "${TOQUE}" ] ; then
 	echo "${TOQUE}: cannot execute"
-	exit 126
+	exit 1
 fi
 
-[ -d tmp ] && rm -rf tmp;
+if [ -d tmp ] ; then rm -rf tmp ; fi
 mkdir tmp
 cd "${objdir}"/tmp
 tmpdir=`pwd`
@@ -42,11 +34,11 @@ printf .
 ln -s "${testdir}"/zutils-1.2.tar.lz .
 echo
 "${TOQUE}" -qNn -o "${tmpdir}"/packages -t "${tmpdir}" "${testdir}"/zutils.recipe > /dev/null || fail=1
-[ -d packages ] && fail=1
+ls packages 2> /dev/null && fail=1
 "${TOQUE}" -qN -o "${tmpdir}"/packages -t "${tmpdir}" "${testdir}"/zutils.recipe > /dev/null || fail=1
-test_integrity packages/zutils-1.2-*+1.tlz || fail=1
+ls packages/zutils-1.2-*+1.tlz || fail=1
 "${TOQUE}" -qN -o "${tmpdir}"/packages -t "${tmpdir}" arch=noarch "${testdir}"/zutils.recipe > /dev/null || fail=1
-test_integrity packages/zutils-1.2-noarch+1.tlz || fail=1
+ls packages/zutils-1.2-noarch+1.tlz || fail=1
 
 if [ ${fail} = 0 ] ; then
 	echo "tests completed successfully."
@@ -55,4 +47,3 @@ else
 	echo "tests failed."
 fi
 exit ${fail}
-
