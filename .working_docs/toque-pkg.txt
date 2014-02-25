@@ -1,6 +1,6 @@
                           SISTEMA DE PAQUETES
 
-                             Borrador 0.3
+                             Borrador 0.4
 
 
 ¿Qué se espera de un gestor de paquetes al manejar paquetes?
@@ -84,9 +84,6 @@ de software.
     usr/doc/lzip-1.12/NEWS
     usr/doc/lzip-1.12/ChangeLog
 
-  ? Para la habilidad de resumir, quizá haya que usar un archivo de
-    caché.
-
 * Desinstalador
 
   - Para buscar los registros del paquete tiene que mirar en la base de
@@ -140,15 +137,15 @@ Valores de retorno:
 
 * Base de datos
 
-La base de datos está sujeta a definición: necesitamos definir si va a
-ser un solo archivo conteniendo todos los registros; archivos separados;
-en un formato diferente, o el mismo sistema de archivos.
-
 La base de datos contiene 3 listas:
   - lista del contenido de cada paquete.
   - lista de dependencias de cada paquete.
-  - lista de todos los ficheros instalados que especifique a que paquete
-    pertenece cada fichero.
+  - lista de todos los ficheros instalados que
+    especifique a qué paquete pertenece cada fichero.
+
+La ubicación de la base de datos es:
+  /var/lib/toque (directorio base)
+  /var/lib/toque/recipes (directorio secreto o de recetas instaladas)
 
 * Sintaxis de la línea de comandos
 
@@ -165,6 +162,24 @@ query	- Interroga a la base de datos.
 
 Cada keyword o palabra clave representa la acción que el programa debe
 de tomar. Cada acción puede ofrecer opciones.
+
+* Secuencia
+
+  - 'build' produce <package> e incluye la receta en el tarball, que
+equivale a `mkdir -p ${destdir}/var/lib/toque/recipes'.
+
+  - 'install' usa la receta incluida en <package> para instalar los
+ficheros en su sitio, resolver conflictos, etc. Y mueve la receta al
+directorio de recetas instaladas.
+
+  - 'upgrade' usa la receta incluida en <new_package> para instalar los
+ficheros en su sitio, resolver conflictos, etc. Y reemplaza la receta
+antigua en el directorio de recetas instaladas.
+
+  - 'remove' usa la receta correspondiente a <package_name> del directorio
+secreto de recetas para borrar los ficheros instalados. Y también borra
+la receta del directorio secreto de recetas.
+
 
 * Receta
 
@@ -258,32 +273,22 @@ escrita en el idioma Inglés; 24 líneas y 80 columnas como máximo.
 
 Cualquier línea que comienza con `#' es una línea de comentario.
 
-* Inclusión de la receta
+* Recetas de trabajo usadas por 'build'
 
-La receta ha de ser incluida en el paquete generado por toque. Esto
-facilita la extracción de los metadatos tales como dependencias,
-conflictos. También permite al empaquetador o al usuario interesado
-saber cómo y con qué opciones se construyó el paquete.
+Las recetas de trabajo difieren de las recetas instaladas por toque en
+/var/lib/toque/recipes. El directorio de trabajo es definible por medio
+de la variable `recipedir' que por defecto es "/usr/src/toque/recipes".
 
-Si no se especifica lo contrario, la variable `recipedir' por defecto es:
+Toque ha de comprobar si se trata de un directorio válido chequeando que
+no es igual al directorio de recetas instaladas.
 
-  recipedir = ${destdir}/var/lib/toque/recipes/<fichero.recipe>
+Cuando se utiliza 'toque build <nombre.recipe>' y la receta del
+directorio actual de trabajo no está disponible, toque intenta leer la
+receta desde `recipedir'.
 
-El valor de `recipedir' es el directorio donde las recetas son
-guardadas.
-
-La operación puede ser realizada como:
-
-  # mkdir -p ${destdir}/var/lib/toque/recipes
-  # cat <ruta>/fichero.recipe > ${destdir}/var/lib/toque/recipes/fichero.recipe
-
-O bien, preservando marca de tiempo, permisos, propietarios:
-
-  # mkdir -p ${destdir}/var/lib/toque/recipes
-  # cp -p <ruta>/fichero.recipe ${destdir}/var/lib/toque/recipes
-
-`recipedir' está sujeta a la creación del paquete. Esto es, si la variable
-especial `nopkg' no es definida a "yes".
+Si se invoca como 'toque build /directorio/nombre.recipe' más dicha receta
+no está presente, toque no hace por buscar en `recipedir', retornando el
+código de error número 1.
 
 * Necesidad de la receta a la hora de instalar
 
