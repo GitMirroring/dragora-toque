@@ -1,12 +1,28 @@
                           SISTEMA DE PAQUETES
 
-                             Borrador 0.4
+                             Borrador 0.5
 
 
-¿Qué se espera de un gestor de paquetes al manejar paquetes?
+  Índice.
 
-Se espera del programa o el conjunto de herramientas del gestor de paquetes,
-lo siguiente:
+  1. ¿Qué se espera de un gestor de paquetes al manejar paquetes?
+  2. Estados de salida
+  3. Base de datos
+  4. Sintaxis de la línea de comandos
+     4a. Secuencia
+  5. Receta
+     5a. Secciones
+     5b. COMO de secciones
+     5c. Sintaxis general en funciones de la receta
+     5d. Recetas de trabajo usadas por 'build'
+     5e. Variables de la receta no-redefinibles
+     5f. Necesidad de la receta a la hora de instalar
+
+
+1. ¿Qué se espera de un gestor de paquetes al manejar paquetes?
+
+Se espera del programa o el conjunto de herramientas del gestor de
+paquetes lo siguiente:
 
 * Del instalador
 
@@ -38,7 +54,6 @@ Cuando se actualiza un paquete básicamente se realiza primero una
 instalación del paquete y luego la eliminación del o los registros
 previos del paquete.
 
-                                 COMO
 
 El proceso básico es: instalar, actualizar, remover, crear paquetes
 de software.
@@ -90,7 +105,7 @@ de software.
     datos por los nombres o como esté definida la base de datos. Si no
     se le pasa el nombre completo "paquete.tlz" o
     "nombre-versión-arquitectura+lanzamiento", que pueda buscar por
-    segmentos: "nombre-versión".
+    segmentos: "nombre", "nombre-versión".
 
   - Para advertir sobre qué es lo que se desinstalará, obviamente hay
     que analizar la base de datos y poner condiciones sobre si es un archivo
@@ -124,7 +139,7 @@ detalles:
 
   - Se instala nuevamente el paquete nuevo para estar seguros.
 
-* Estados de salida
+2. Estados de salida
 
 Valores de retorno:
 
@@ -135,7 +150,7 @@ Valores de retorno:
 
   20	- El paquete ya está instalado.
 
-* Base de datos
+3. Base de datos
 
 La base de datos contiene 3 listas:
   - lista del contenido de cada paquete.
@@ -144,26 +159,76 @@ La base de datos contiene 3 listas:
     especifique a qué paquete pertenece cada fichero.
 
 La ubicación de la base de datos es:
-  /var/lib/toque (directorio base)
-  /var/lib/toque/recipes (directorio secreto o de recetas instaladas)
+  $ROOT/var/lib/toque (directorio base)
+  $ROOT/var/lib/toque/recipes (directorio secreto o de recetas instaladas)
 
-* Sintaxis de la línea de comandos
+4. Sintaxis de la línea de comandos
 
-toque <keyword> <options> [file(s)]
+toque <keyword> <options> [variables] [file(s)]
 
-* Keywords
+	_Keywords_			|	_Opciones_	|				_Descripción_
+					|			|
+	build				|	-k, --keep	|	Mantener (no borrar) 'srcdir' y 'destdir' después de la construcción.
+(Construye un paquete usando recetas)	|	-n, --nopkg	|	No crear un paquete .tlz con el contenido de 'destdir'.
+					|	-N, --no-rcfile	|	No intentar leer el fichero de configuración 'toquerc'.
+					|	-o, --outdir=DIR|	Directorio de salida del paquete. Su valor está disponible en la
+					|				receta a través de la variable '${outdir}'. Si no se especifica, el
+					|				valor predeterminado es '/tmp/packages'.
+					|	-q, --quiet	|	Operación silenciosa. Suprime todos los mensajes.
+					|	-s, --strip=QUE	|	Tipos de símbolos para ser despojado de los archivos ejecutables,
+					|				archivos de objetos compartidos y archivos actuales ar. Su valor
+					|				está disponible en la receta a través de la variable '${strip}'.
+					|				Los valores válidos para QUE son 'none' (o la cadena vacía),
+					|				'debug', 'sections', y 'unneeded'.
+					|	-t, --tmpdir=DIR|	Directorio temporal base para la compilación. Su valor está
+					|				disponible en la receta a través de la variable '${tmpdir}'. Si no
+					|				se especifica, el valor predeterminado es '/tmp/sources'.
+					|	-v, --verbose	|	Modo detallado. Más -v's (hasta 4) incrementa el nivel de verbosidad.
 
-build	- Construye un paquete usando recetas.
-verify	- Verifica la integridad de uno o más paquetes.
-install	- Instala los paquetes.
-remove	- Remueve los paquetes.
-upgrade	- Actualiza los paquetes.
-query	- Interroga a la base de datos.
+	install				|	-f, --force	|	Sobreescribe un paquete instalado.
+(Instala los paquetes)			|	-r, --root=DIR	|	Cambia el directorio raíz para la instalación.
+					|	-w, --warn	|	Advierte sobre los archivos y directorios que se van a
+					|				instalar o sobreescribir.
 
-Cada keyword o palabra clave representa la acción que el programa debe
-de tomar. Cada acción puede ofrecer opciones.
+	remove				|	-q, --quiet	|	Operación silenciosa. Suprime todos los mensajes.
+(Remueve los paquetes)			|	-r, --root=DIR	|	Cambia el directorio raíz para la desinstalación.
+					|	-w, --warn	|	Advierte sobre los archivos y directorios que serán removidos.
 
-* Secuencia
+	upgrade
+(Actualiza los paquetes)		|
+
+        query				|	-f, --file	|	Busca a qué paquete pertenece un determinado fichero. Imprime en formato
+(Pregunta para obtener información)	|			|	de lujo (fancy format).
+					|	-i, --info=QUE	|	Muestra la descripción de un paquete instalado, lista sus dependencias
+					|				para reportar si están instaladas. Valores válidos: 'desc', 'deps',
+					|				'all' (por defecto).
+Si no se especifica opción, pero	|	-s, --size	|	Calcula el tamaño total de un paquete instalado.
+se ingresa <paquete.tlz> o "nombre",	|
+"nombre-versión" desde la línea de	|
+comandos, 'query' reporta si el pauqete	|
+está instalado o no.			|
+
+
+Si se invoca `toque <keyword>' sin argumentos, toque muestra la ayuda
+correspondiente a cada keyword. Conjuntamente todas las keywords deben
+de poseer la opción -h, --help.
+
+Si se invoca sólo como `toque' o `toque help', despliega la lista de
+keywords acompañada de una breve descripción.
+
+Nota sobre `-r, --root=DIR'. Cuando se utiliza dicha opción, se asigna un
+valor a la variable interna ROOT. Que es usada como prefijo para los
+directorios de la base de datos, y corresponde a la parte de instalación
+de paquetes (install, remove, upgrade).
+
+Por defecto el valor de ROOT es nulo (ROOT=""). Si se le otorga un valor,
+toque verifica que sea un directorio válido. No está de más comprobar si
+se puede escribir en dicho directorio (creando y borrando un archivo
+tonto), con el objetivo de saber si se trata de un sistema de archivos
+en modo sólo-lectura, antes de continuar con lo siguiente.
+
+
+4a. Secuencia
 
   - 'build' produce <package> e incluye la receta en el tarball, que
 equivale a `mkdir -p ${destdir}/var/lib/toque/recipes'.
@@ -181,13 +246,13 @@ secreto de recetas para borrar los ficheros instalados. Y también borra
 la receta del directorio secreto de recetas.
 
 
-* Receta
+5. Receta
 
 Una receta tiene dos partes: una lista de definiciones de variables que
 contiene los datos del programa y su receta, una lista de secciones para
 las instrucciones de construcción y empaquetamiento del software.
 
-* Secciones
+5a. Secciones
 
 Las secciones en esencia son funciones internas con nombres especiales
 que toque reconoce, se declaran como:
@@ -269,52 +334,7 @@ when adding/removing devices, including firmware load.
   La descripción debe de ser en caracteres ASCII, preferentemente
 escrita en el idioma Inglés; 24 líneas y 80 columnas como máximo.
 
-* Sintaxis general en funciones de la receta
-
-Cualquier línea que comienza con `#' es una línea de comentario.
-
-* Recetas de trabajo usadas por 'build'
-
-Las recetas de trabajo difieren de las recetas instaladas por toque en
-/var/lib/toque/recipes. El directorio de trabajo es definible por medio
-de la variable `recipedir' que por defecto es "/usr/src/toque/recipes".
-
-Toque ha de comprobar si se trata de un directorio válido chequeando que
-no es igual al directorio de recetas instaladas.
-
-Cuando se utiliza 'toque build <nombre.recipe>' y la receta del
-directorio actual de trabajo no está disponible, toque intenta leer la
-receta desde `recipedir'.
-
-Si se invoca como 'toque build /directorio/nombre.recipe' más dicha receta
-no está presente, toque no hace por buscar en `recipedir', retornando el
-código de error número 1.
-
-* Necesidad de la receta a la hora de instalar
-
-Una receta no debe de ser esencial para la instalación de paquetes o el
-funcionamiento total del programa, ya que nos introduce a dos problemas:
-
-  1. La receta puede no estar disponible.
-  2. La receta está disponible pero no se han definido las secciones
-     para que el progama pueda extraer los metadatos.
-
-Toque tiene que tener la habilidad de poder instalar o actualizar paquetes (que se
-han construido previamente) así como también el paquete que es generado
-de una receta, además para la resolución de dependencias.
-
-Por ejemplo:
-
-  # toque install mipaquete.tlz
-  # toque install mireceta.recipe
-  # toque install mireceta.recipe mipaquete2.tlz
-
-El progama distingue entre las extensiones .tlz y .recipe. Si se trata de
-una receta, toque invoca a 'build' para luego intentar instalar el paquete
-si 'install' ha sido pasado.
-
-
-                           COMO de secciones
+5b. COMO de secciones
 
 * Conflictos
 
@@ -341,4 +361,68 @@ si 'install' ha sido pasado.
 
   - Si se define como <nombre_paquete>, todo su contenido así como su
     registro es removido antes de instalar el nuevo paquete.
+
+5c. Sintaxis general en funciones de la receta
+
+Cualquier línea que comienza con `#' es una línea de comentario.
+
+5d. Recetas de trabajo usadas por 'build'
+
+Las recetas de trabajo difieren de las recetas instaladas por toque en
+/var/lib/toque/recipes. El directorio de trabajo es definible por medio
+de la variable `recipedir' que por defecto es "/usr/src/toque/recipes".
+
+Toque ha de comprobar si se trata de un directorio válido chequeando que
+no es igual al directorio de recetas instaladas.
+
+Cuando se utiliza 'toque build <nombre.recipe>' y la receta del
+directorio actual de trabajo no está disponible, toque intenta leer la
+receta desde `recipedir'.
+
+Si se invoca como 'toque build /directorio/nombre.recipe' más dicha receta
+no está presente, toque no hace por buscar en `recipedir', retornando el
+código de error número 1.
+
+5e. Variables de la receta no-redefinibles
+
+Las variables no-redefinibles son aquellas que pueden encontrarse en
+la receta pero que son exclusivamente de sólo-lectura. Es decir,
+solamente se definen (o re-definen) a través de toquerc o la línea de
+comandos. Cuyas variables:
+
+  `recipedir'
+    Indica el directorio de las recetas locales de trabajo. Por defecto:
+    "/usr/src/toque/recipes"
+
+  `archivedir'
+    Indica el directorio donde los archivos o ficheros de
+    configuración "extra" se encuentran. Por defecto:
+    "/usr/src/toque/archive"
+
+  `patchdir'
+    Indica el directorio de parches de un programa.
+    Por defecto: "/usr/src/toque/patches"
+
+5f. Necesidad de la receta a la hora de instalar
+
+Una receta no debe de ser esencial para la instalación de paquetes o el
+funcionamiento total del programa ya que nos introduce a dos problemas:
+
+  1. La receta puede no estar disponible.
+  2. La receta está disponible pero no se han definido las secciones
+     para que el progama extraíga los metadatos.
+
+Toque tiene que tener la habilidad de poder instalar o actualizar paquetes (que se
+han construido previamente) así como también el paquete que es generado
+de una receta, además para la resolución de dependencias.
+
+Por ejemplo:
+
+  # toque install mipaquete.tlz
+  # toque install mireceta.recipe
+  # toque install mireceta.recipe mipaquete2.tlz
+
+El progama distingue entre las extensiones .tlz y .recipe. Si se trata de
+una receta, toque invoca a 'build' para luego intentar instalar el paquete
+si 'install' ha sido pasado.
 
