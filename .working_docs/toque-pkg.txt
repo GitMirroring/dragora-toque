@@ -199,13 +199,15 @@ toque <keyword> <options> [variables] [file(s)]
 
         query				|	-f, --file	|	Busca a qué paquete pertenece un determinado fichero. Imprime en formato
 (Pregunta para obtener información)	|			|	de lujo (fancy format).
-					|	-i, --info=QUE	|	Muestra la descripción de un paquete instalado, lista sus dependencias
-					|				para reportar si están instaladas. Valores válidos: 'desc', 'deps',
-					|				'all' (por defecto).
+					|	-i, --info=TIPO	|	Muestra la descripción de un paquete instalado, lista sus dependencias
+					|				para reportar si están instaladas. Los valores válidos para TIPO son
+					|				'desc', o 'deps'. Por defecto muestra todo.
+					|	-r, --root=DIR	|	Cambia el directorio raíz para obtener información sobre los paquetes
+					|				instalados.
 Si no se especifica opción, pero	|	-s, --size	|	Calcula el tamaño total de un paquete instalado.
 se ingresa <paquete.tlz> o "nombre",	|
 "nombre-versión" desde la línea de	|
-comandos, 'query' reporta si el pauqete	|
+comandos, 'query' reporta si el paquete	|
 está instalado o no.			|
 
 
@@ -219,7 +221,7 @@ keywords acompañada de una breve descripción.
 Nota sobre `-r, --root=DIR'. Cuando se utiliza dicha opción, se asigna un
 valor a la variable interna ROOT. Que es usada como prefijo para los
 directorios de la base de datos, y corresponde a la parte de instalación
-de paquetes (install, remove, upgrade).
+de paquetes (install, remove, upgrade, y query).
 
 Por defecto el valor de ROOT es nulo (ROOT=""). Si se le otorga un valor,
 toque verifica que sea un directorio válido. No está de más comprobar si
@@ -227,6 +229,7 @@ se puede escribir en dicho directorio (creando y borrando un archivo
 tonto), con el objetivo de saber si se trata de un sistema de archivos
 en modo sólo-lectura, antes de continuar con lo siguiente.
 
+ROOT no está disponible en la receta.
 
 4a. Secuencia
 
