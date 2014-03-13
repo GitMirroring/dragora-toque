@@ -229,7 +229,8 @@ se puede escribir en dicho directorio (creando y borrando un archivo
 tonto), con el objetivo de saber si se trata de un sistema de archivos
 en modo sólo-lectura, antes de continuar con lo siguiente.
 
-ROOT no está disponible en la receta.
+ROOT es también una variable de sólo-lectura (no modificable en
+la receta).
 
 4a. Secuencia
 
