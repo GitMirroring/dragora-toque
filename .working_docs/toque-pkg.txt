@@ -159,8 +159,11 @@ La base de datos contiene 3 listas:
     especifique a qué paquete pertenece cada fichero.
 
 La ubicación de la base de datos es:
-  $rootdir/var/lib/toque (directorio base)
-  $rootdir/var/lib/toque/recipes (directorio secreto o de recetas instaladas)
+  /var/lib/toque (directorio base) o dbdir = /var/lib/toque
+
+Y sus partes:
+ /var/lib/toque/recipes (directorio secreto o de recetas instaladas)
+ igual a: ${dbdir}/recipes
 
 4. Sintaxis de la línea de comandos
 
@@ -174,26 +177,28 @@ toque <keyword> <options> [variables] [file(s)]
 					|	-q, --quiet	|	Operación silenciosa. Suprime todos los mensajes.
 					|	-v, --verbose	|	Modo detallado. Más -v's (hasta 4) incrementa el nivel de verbosidad.
 
+					|	-d, --dbdir=BASEDIR|	Especifica un directorio base alternativo para manipular la base de datos.
 	install				|	-f, --force	|	Sobreescribe un paquete instalado.
-(Instala los paquetes)			|	-r, --rootdir=PREFIX|	Cambia el directorio raíz para la instalación.
+(Instala los paquetes)			|	-r, --rootdir=DIR|	Cambia el directorio raíz para la instalación.
 					|	-w, --warn	|	Advierte sobre los archivos y directorios que se van a
 					|				instalar o sobreescribir.
 
+					|	-d, --dbdir=BASEDIR|	Especifica un directorio base alternativo para manipular la base de datos.
 	remove				|	-q, --quiet	|	Operación silenciosa. Suprime todos los mensajes.
-(Remueve los paquetes)			|	-r, --rootdir=PREFIX|	Cambia el directorio raíz para la desinstalación.
+(Remueve los paquetes)			|	-r, --rootdir=DIR|	Cambia el directorio raíz para la desinstalación.
 					|	-w, --warn	|	Advierte sobre los archivos y directorios que serán removidos.
 
 	upgrade
 (Actualiza los paquetes)		|
 
+
+					|	-d, --dbdir=BASEDIR|	Lee la base de datos desde una ubicación alternativa.
         query				|	-f, --file	|	Busca a qué paquete pertenece un determinado fichero. Imprime en formato
 (Pregunta para obtener información)	|			|	de lujo (fancy format).
 					|	-i, --info=TYPE	|	Muestra la descripción de un paquete instalado, lista sus dependencias
 					|				para reportar si están instaladas, lista posibles conflictos.
 					|				Los valores válidos para TYPE son 'desc', 'deps', o 'conflicts'.
 					|				Por defecto muestra todo.
-					|	-r, --rootdir=PREFIX|	Cambia el directorio raíz para obtener información sobre los paquetes
-					|				instalados.
 Si no se especifica opción, pero	|	-s, --size	|	Calcula el tamaño total de un paquete instalado.
 se ingresa <paquete.tlz> o "nombre",	|
 "nombre-versión" desde la línea de	|
@@ -208,19 +213,30 @@ de poseer la opción -h, --help.
 Si se invoca sólo como `toque' o `toque help', despliega la lista de
 keywords acompañada de una breve descripción.
 
-Nota sobre `-r, --rootdir=PREFIX'. Cuando se utiliza dicha opción, se asigna un
-valor a la variable interna rootdir. Que es usada como prefijo para los
-directorios de la base de datos, y corresponde a la parte de instalación
-de paquetes (install, remove, upgrade, y query).
+Función de `-d, --dbdir=BASEDIR':
 
-Por defecto el valor de rootdir es una cadena vacía (rootdir = ""). Si se le otorga un valor,
-toque verifica que sea un directorio válido. No está de más comprobar si
-se puede escribir en dicho directorio (creando y borrando un archivo
-tonto), con el objetivo de saber si se trata de un sistema de archivos
-en modo sólo-lectura, antes de continuar con lo siguiente.
+  Cambia el directorio principal de la base de datos asignando un
+valor interno a dbdir, por defecto "/var/lib/toque".
 
-rootdir no está disponible desde la receta (inaccesible), sólo es
-definible por medio de la opción -r, --rootdir=PREFIX.
+Función de `-r, --rootdir=DIR':
+
+  Opción usada para instalar (install), remover (remove), actualizar
+(upgrade) un paquete en un directorio distinto de "/". El directorio
+especificado puede ser un punto de montaje, es decir, una partición
+temporal previamente montada que "pertenece" a otro sistema.
+
+  Cuando la opción es utilizada toque designa la variable interna
+rootdir que es usada como prefijo para la instalación, desinstalación,
+actualización. El valor de rootdir es una cadena vacía que se compone,
+concatena de la forma: rootdir/ - rootdir/$variable[/ruta] - rootdir/ruta.
+
+Notas
+
+  rootdir y dbdir no están disponibles desde la receta (inaccesible),
+sólo son definibles por opción. Si se especifica, se trata de una ruta
+absoluta y la ruta de raíz no se antepone automáticamente.
+  Para ambas opciones se debe de comprobar que sean directorios válidos,
+comprobar si se puede escribir.
 
 4a. Secuencia
 
