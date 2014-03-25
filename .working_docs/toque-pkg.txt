@@ -73,7 +73,7 @@ de software.
 
   - Ejemplo de cómo desempaqueta, descomprime en un directorio (por
     defecto /) a la vez que registra el contenido en la base de datos:
-    ( cd $ROOT/
+    ( cd $rootdir/
       tar \
        --use-compress-program=lzip \
        --strip-components=1 --show-stored-names \
@@ -159,8 +159,8 @@ La base de datos contiene 3 listas:
     especifique a qué paquete pertenece cada fichero.
 
 La ubicación de la base de datos es:
-  $ROOT/var/lib/toque (directorio base)
-  $ROOT/var/lib/toque/recipes (directorio secreto o de recetas instaladas)
+  $rootdir/var/lib/toque (directorio base)
+  $rootdir/var/lib/toque/recipes (directorio secreto o de recetas instaladas)
 
 4. Sintaxis de la línea de comandos
 
@@ -171,27 +171,16 @@ toque <keyword> <options> [variables] [file(s)]
 	build				|	-k, --keep	|	Mantener (no borrar) 'srcdir' y 'destdir' después de la construcción.
 (Construye un paquete usando recetas)	|	-n, --nopkg	|	No crear un paquete .tlz con el contenido de 'destdir'.
 					|	-N, --no-rcfile	|	No intentar leer el fichero de configuración 'toquerc'.
-					|	-o, --outdir=DIR|	Directorio de salida del paquete. Su valor está disponible en la
-					|				receta a través de la variable '${outdir}'. Si no se especifica, el
-					|				valor predeterminado es '/tmp/packages'.
 					|	-q, --quiet	|	Operación silenciosa. Suprime todos los mensajes.
-					|	-s, --strip=QUE	|	Tipos de símbolos para ser despojado de los archivos ejecutables,
-					|				archivos de objetos compartidos y archivos actuales ar. Su valor
-					|				está disponible en la receta a través de la variable '${strip}'.
-					|				Los valores válidos para QUE son 'none' (o la cadena vacía),
-					|				'debug', 'sections', y 'unneeded'.
-					|	-t, --tmpdir=DIR|	Directorio temporal base para la compilación. Su valor está
-					|				disponible en la receta a través de la variable '${tmpdir}'. Si no
-					|				se especifica, el valor predeterminado es '/tmp/sources'.
 					|	-v, --verbose	|	Modo detallado. Más -v's (hasta 4) incrementa el nivel de verbosidad.
 
 	install				|	-f, --force	|	Sobreescribe un paquete instalado.
-(Instala los paquetes)			|	-r, --root=DIR	|	Cambia el directorio raíz para la instalación.
+(Instala los paquetes)			|	-r, --rootdir=PREFIX|	Cambia el directorio raíz para la instalación.
 					|	-w, --warn	|	Advierte sobre los archivos y directorios que se van a
 					|				instalar o sobreescribir.
 
 	remove				|	-q, --quiet	|	Operación silenciosa. Suprime todos los mensajes.
-(Remueve los paquetes)			|	-r, --root=DIR	|	Cambia el directorio raíz para la desinstalación.
+(Remueve los paquetes)			|	-r, --rootdir=PREFIX|	Cambia el directorio raíz para la desinstalación.
 					|	-w, --warn	|	Advierte sobre los archivos y directorios que serán removidos.
 
 	upgrade
@@ -199,10 +188,11 @@ toque <keyword> <options> [variables] [file(s)]
 
         query				|	-f, --file	|	Busca a qué paquete pertenece un determinado fichero. Imprime en formato
 (Pregunta para obtener información)	|			|	de lujo (fancy format).
-					|	-i, --info=TIPO	|	Muestra la descripción de un paquete instalado, lista sus dependencias
-					|				para reportar si están instaladas. Los valores válidos para TIPO son
-					|				'desc', o 'deps'. Por defecto muestra todo.
-					|	-r, --root=DIR	|	Cambia el directorio raíz para obtener información sobre los paquetes
+					|	-i, --info=TYPE	|	Muestra la descripción de un paquete instalado, lista sus dependencias
+					|				para reportar si están instaladas, lista posibles conflictos.
+					|				Los valores válidos para TYPE son 'desc', 'deps', o 'conflicts'.
+					|				Por defecto muestra todo.
+					|	-r, --rootdir=PREFIX|	Cambia el directorio raíz para obtener información sobre los paquetes
 					|				instalados.
 Si no se especifica opción, pero	|	-s, --size	|	Calcula el tamaño total de un paquete instalado.
 se ingresa <paquete.tlz> o "nombre",	|
@@ -218,19 +208,19 @@ de poseer la opción -h, --help.
 Si se invoca sólo como `toque' o `toque help', despliega la lista de
 keywords acompañada de una breve descripción.
 
-Nota sobre `-r, --root=DIR'. Cuando se utiliza dicha opción, se asigna un
-valor a la variable interna ROOT. Que es usada como prefijo para los
+Nota sobre `-r, --rootdir=PREFIX'. Cuando se utiliza dicha opción, se asigna un
+valor a la variable interna rootdir. Que es usada como prefijo para los
 directorios de la base de datos, y corresponde a la parte de instalación
 de paquetes (install, remove, upgrade, y query).
 
-Por defecto el valor de ROOT es nulo (ROOT=""). Si se le otorga un valor,
+Por defecto el valor de rootdir es una cadena vacía (rootdir = ""). Si se le otorga un valor,
 toque verifica que sea un directorio válido. No está de más comprobar si
 se puede escribir en dicho directorio (creando y borrando un archivo
 tonto), con el objetivo de saber si se trata de un sistema de archivos
 en modo sólo-lectura, antes de continuar con lo siguiente.
 
-ROOT es también una variable de sólo-lectura (no modificable en
-la receta).
+rootdir no está disponible desde la receta (inaccesible), sólo es
+definible por medio de la opción -r, --rootdir=PREFIX.
 
 4a. Secuencia
 
