@@ -1,0 +1,43 @@
+
+Secuencia (resumida, simplificada)
+
+  - 'build' produce <package> e incluye la receta en el tarball, que
+equivale a `mkdir -p ${destdir}/var/lib/toque/recipes'.
+
+  - 'install' usa la receta incluida en <package> para instalar los
+ficheros en su sitio, resolver conflictos, etc. Y mueve la receta al
+directorio de recetas instaladas.
+
+  - 'upgrade' usa la receta incluida en <new_package> para instalar los
+ficheros en su sitio, resolver conflictos, etc. Y reemplaza la receta
+antigua en el directorio de recetas instaladas.
+
+  - 'remove' usa la receta correspondiente a <package_name> del
+directorio secreto de recetas para borrar los ficheros instalados.
+Y también borra la receta del directorio secreto de recetas.
+
+
+Secuencia de 'install' (detallada)
+
+  'install' se asegura que la ubicación de la base de datos exista
+(dbdir).
+
+  Cuando hay un paquete entrante, 'install' analiza el argumento dado
+para ver si termina en .tlz o .recipe.
+
+  Si termina en .recipe, invoca a 'build' para producir e instalar
+<package>.
+
+  Si termina en .tlz, la integridad del paquete es verificada antes de
+instalar. Los paquetes se instalan sobre "$rootdir/".
+
+  Si el argumento dado comienza por http://, ftp://, o rsync://,
+se utiliza un gestor de descarga configurado en toquerc para obtener el
+paquete, el paquete se deposita en $outdir para ser instalado. Esto es
+válido sólo para extensiones que terminan en .tlz.
+
+  'install' usa la receta incluida en <package> para instalar los
+ficheros en su sitio, resolver conflictos, etc. Y mueve la receta al
+directorio de recetas instaladas. El contenido del paquete es
+registrado en la base de datos.
+

@@ -9,14 +9,12 @@
   2. Estados de salida
   3. Base de datos
   4. Sintaxis de la línea de comandos
-     4a. Secuencia
   5. Receta
      5a. Secciones
      5b. COMO de secciones
      5c. Sintaxis general en funciones de la receta
-     5d. Recetas de trabajo usadas por 'build'
-     5e. Variables de la receta no-redefinibles
-     5f. Necesidad de la receta a la hora de instalar
+     5d. Variables de la receta no-redefinibles
+     5e. Necesidad de la receta a la hora de instalar
 
 
 1. ¿Qué se espera de un gestor de paquetes al manejar paquetes?
@@ -139,6 +137,7 @@ detalles:
 
   - Se instala nuevamente el paquete nuevo para estar seguros.
 
+
 2. Estados de salida
 
 Valores de retorno:
@@ -149,6 +148,7 @@ Valores de retorno:
   11	- Error de tar (imprime mensaje con el código de error de tar).
 
   20	- El paquete ya está instalado.
+
 
 3. Base de datos
 
@@ -164,6 +164,7 @@ La ubicación de la base de datos es:
 Y sus partes:
  /var/lib/toque/recipes (directorio secreto o de recetas instaladas)
  igual a: ${dbdir}/recipes
+
 
 4. Sintaxis de la línea de comandos
 
@@ -233,27 +234,10 @@ concatena de la forma: rootdir/ - rootdir/$variable[/ruta] - rootdir/ruta.
 Notas
 
   rootdir y dbdir no están disponibles desde la receta (inaccesible),
-sólo son definibles por opción. Si se especifica, se trata de una ruta
+pero sí disponible para toquerc. Si se especifica, se trata de una ruta
 absoluta y la ruta de raíz no se antepone automáticamente.
   Para ambas opciones se debe de comprobar que sean directorios válidos,
-comprobar si se puede escribir.
-
-4a. Secuencia
-
-  - 'build' produce <package> e incluye la receta en el tarball, que
-equivale a `mkdir -p ${destdir}/var/lib/toque/recipes'.
-
-  - 'install' usa la receta incluida en <package> para instalar los
-ficheros en su sitio, resolver conflictos, etc. Y mueve la receta al
-directorio de recetas instaladas.
-
-  - 'upgrade' usa la receta incluida en <new_package> para instalar los
-ficheros en su sitio, resolver conflictos, etc. Y reemplaza la receta
-antigua en el directorio de recetas instaladas.
-
-  - 'remove' usa la receta correspondiente a <package_name> del directorio
-secreto de recetas para borrar los ficheros instalados. Y también borra
-la receta del directorio secreto de recetas.
+comprobar si el directorio tiene permisos de escritura.
 
 
 5. Receta
@@ -263,19 +247,6 @@ contiene los datos del programa y su receta, una lista de secciones para
 las instrucciones de construcción y empaquetamiento del software.
 
 5a. Secciones
-
-Las secciones en esencia son funciones internas con nombres especiales
-que toque reconoce, se declaran como:
-
-  nombre_función {
-    argumentos
-  }
-
-El cuerpo de instrucciones está delimitado entre llaves. Cada función
-posee sus propios argumentos.
-
-Las funciones disponibles son: dependencies, conflicts, build,
-description.
 
   dependencies { }
      (TODO)
@@ -309,41 +280,6 @@ pertenece.
 archivos para instalar este paquete, eliminando además el registro
 (completo) de la base de datos.
 
-
-  build { }
-
-  Esta es la función principal y esencial que debe de estar presente
-para la receta adecuada (que es una secuencia de comandos shell
-aumentada).
-
-
-  description { }
-
-  Se utiliza para escribir y mostrar en pantalla la descripción de un
-paquete a la hora de instalar, actualizar. La descripción se compone
-como:
-
-  nombre_programa - Breve descripción.
-
-  Descripción.
-  <nueva línea>
-
-  Un ejemplo luce como:
-
-udev - Dynamic device management.
-
-Udev is the device manager for the Linux 2.6 kernel series.
-Its primary function is managing device nodes in /dev.
-
-It is the successor of devfs and hotplug, which means that
-it handles the /dev directory and all user space actions
-when adding/removing devices, including firmware load.
-
-  Sugerencia para el empaquetador:
-
-  La descripción debe de ser en caracteres ASCII, preferentemente
-escrita en el idioma Inglés; 24 líneas y 80 columnas como máximo.
-
 5b. COMO de secciones
 
 * Conflictos
@@ -372,11 +308,7 @@ escrita en el idioma Inglés; 24 líneas y 80 columnas como máximo.
   - Si se define como <nombre_paquete>, todo su contenido así como su
     registro es removido antes de instalar el nuevo paquete.
 
-5c. Sintaxis general en funciones de la receta
-
-Cualquier línea que comienza con `#' es una línea de comentario.
-
-5d. Recetas de trabajo usadas por 'build'
+5c. Recetas de trabajo usadas por 'build'
 
 Las recetas de trabajo difieren de las recetas instaladas por toque en
 /var/lib/toque/recipes. El directorio de trabajo es definible por medio
@@ -393,7 +325,7 @@ Si se invoca como 'toque build /directorio/nombre.recipe' más dicha receta
 no está presente, toque no hace por buscar en `recipedir', retornando el
 código de error número 1.
 
-5e. Variables de la receta no-redefinibles
+5d. Variables de la receta no-redefinibles
 
 Las variables no-redefinibles son aquellas que pueden encontrarse en
 la receta pero que son exclusivamente de sólo-lectura. Es decir,
@@ -413,7 +345,7 @@ comandos. Cuyas variables:
     Indica el directorio de parches de un programa.
     Por defecto: "/usr/src/toque/patches"
 
-5f. Necesidad de la receta a la hora de instalar
+5e. Necesidad de la receta a la hora de instalar
 
 Una receta no debe de ser esencial para la instalación de paquetes o el
 funcionamiento total del programa ya que nos introduce a dos problemas:
