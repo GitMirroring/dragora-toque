@@ -17,27 +17,40 @@ directorio secreto de recetas para borrar los ficheros instalados.
 Y también borra la receta del directorio secreto de recetas.
 
 
+Prerequisitos para la implementación en las palabras claves
+
+'install', 'remove', 'upgrade' deben de asegurarse de que la base de
+datos y sus partes existan. Esto es creando los directorios y sus
+partes si es necesario. $rootdir/ ha de ser comprobado (ver función
+y notas sobre --rootdir).
+
+'query' sólo chequea de que la base de datos exista.
+
+
 Secuencia de 'install' (detallada)
 
-  'install' se asegura que la ubicación de la base de datos exista
-(dbdir).
-
-  Cuando hay un paquete entrante, 'install' analiza el argumento dado
-para ver si termina en .tlz o .recipe.
-
-  Si termina en .recipe, invoca a 'build' para producir e instalar
-<package>.
-
-  Si termina en .tlz, la integridad del paquete es verificada antes de
-instalar. Los paquetes se instalan sobre "$rootdir/".
+  Mientras que el argumento sea un archivo regular; 'install'
+comprueba: en este caso, que el paquete termine en .tlz. De otra forma
+imprime los mensajes correspondientes usando código de error; continua
+con el siguiente paquete si hay más argumentos en el loop.
 
   Si el argumento dado comienza por http://, ftp://, o rsync://,
 se utiliza un gestor de descarga configurado en toquerc para obtener el
-paquete, el paquete se deposita en $outdir para ser instalado. Esto es
-válido sólo para extensiones que terminan en .tlz.
+paquete, el paquete se deposita en $outdir para ser instalado.
 
-  'install' usa la receta incluida en <package> para instalar los
-ficheros en su sitio, resolver conflictos, etc. Y mueve la receta al
-directorio de recetas instaladas. El contenido del paquete es
-registrado en la base de datos.
+  Si el paquete no está registrado en la base de datos o la opción
+--force no ha sido pasada, se procede a verificar la integridad del
+paquete para proceder con la instalación.
+  Si el paquete ya fué instalado, reporta mensaje usando código de
+error; continuar con el siguiente (continue).
+
+  Si la verificación tuvo éxito, se descomprime el contenido del
+paquete sobre "$rootdir/" registrando el contenido del paquete en la
+base de datos. Si el estado de salida no es igual a cero, intenta
+borrar el registro del paquete de la base de datos, y no continua con el
+siguiente (break).
+
+  Si existe, 'install' usa la receta incluida en <package> para resolver
+conflictos, imprimir descripción. Y mueve la receta al directorio de
+recetas instaladas.
 
