@@ -30,6 +30,8 @@
 #include "recipe.h"
 
 
+Build_options build_options;
+
 namespace {
 
 int cant_change( const std::string & directory )
@@ -180,7 +182,7 @@ int Recipe::execute() const
   struct stat st;
 
   std::string cwd = my_getcwd();
-  if( cwd.size() == 0 )
+  if( cwd.empty() )
     { show_error( "Can't obtain the current working directory." ); return 1; }
 
   // remove destdir (if it exists)
@@ -286,8 +288,7 @@ int Recipe::execute() const
     if( verbosity >= 0 )
       std::fprintf( stderr, "Creating package '%s' in '%s'...\n",
                     name.c_str(), outdir.c_str() );
-    command = "tar -Hustar --owner=root --group=root -c * | lzip -9v > '" +
-              outdir + '/' + name + '\'';
+    command = "tar -c * | lzip -9v > '" + outdir + '/' + name + '\'';
     status = std::system( command.c_str() );
     if( status != 0 ) return cant_execute( command, status );
     }
@@ -300,7 +301,7 @@ int Recipe::execute() const
     }
 
   // remove srcdir, destdir (if they exist and --keep is not given)
-  if( !RC::toque_options().keep &&
+  if( !build_options.keep &&
       ( !remove_dir( srcdir ) || !remove_dir( destdir ) ) ) return 1;
 
   return 0;

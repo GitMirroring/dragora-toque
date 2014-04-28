@@ -15,21 +15,11 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+class Arg_parser;
+
 namespace RC {
 
-struct Options			// Global toque options
-  {
-  bool keep;
-
-  Options()
-    :
-    keep( false ) {}
-
-  void reset() { *this = Options(); }
-  };
-
-
-const Options & toque_options();
+const std::vector< std::string > & package_names();
 const std::vector< std::string > & recipe_names();
 
      // Returns true if 'name' is defined (even to the empty string).
@@ -39,10 +29,8 @@ bool get_value( const std::string & name, std::string & value,
     // Returns 0 for success, 1 for file not found, 2 for syntax error.
 int process_rcfile( const std::string & name );
 
-    // Returns 0 if success, 1 if invalid option, 2 if a file can't be read.
-int process_options();
-
-int read_options( const int argc, const char * const argv[] );
+    // Returns 0 if success, 1 if invalid variable.
+int process_arguments( const Arg_parser & parser, int argind );
 
 void reset();
 

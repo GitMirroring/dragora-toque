@@ -78,37 +78,13 @@ El formato para correr toque es:
      Mantener (no borrar) 'srcdir' y 'destdir' después de la
      construcción.
 
-'-n'
-'--nopkg'
-     No crear un paquete .tlz con el contenido de 'destdir'.
-
 '-N'
 '--no-rcfile'
      No intentar leer el fichero de configuración 'toquerc'.
 
-'-o DIR'
-'--outdir=DIR'
-     Directorio de salida del paquete. Su valor está disponible en la
-     receta a través de la variable '${outdir}'. Si no se especifica, el
-     valor predeterminado es '/tmp/packages'.
-
 '-q'
 '--quiet'
      Operación silenciosa. Suprime todos los mensajes.
-
-'-s QUE'
-'--strip=QUE'
-     Tipos de símbolos para ser despojado de los archivos ejecutables,
-     archivos de objetos compartidos y archivos actuales ar. Su valor
-     está disponible en la receta a través de la variable '${strip}'.
-     Los valores válidos para QUE son 'none' (o la cadena vacía),
-     'debug', 'sections', y 'unneeded'.
-
-'-t DIR'
-'--tmpdir=DIR'
-     Directorio temporal base para la compilación. Su valor está
-     disponible en la receta a través de la variable '${tmpdir}'. Si no
-     se especifica, el valor predeterminado es '/tmp/sources'.
 
 '-v'
 '--verbose'
@@ -220,14 +196,14 @@ File: toque_es.info,  Node: Variables especiales,  Next: Ejemplos,  Prev: Uso de
 
 La variable 'tmpdir' es el directorio temporal de base de compilación.
 Su valor está disponible en la receta como '${tmpdir}', pero sólo se
-puede configurar con la opción '--tmpdir' en la línea de comandos o en
-toquerc. Si no se especifica, el valor predeterminado es '/tmp/sources'.
+puede configurar en la línea de comandos o en toquerc. Si no se
+especifica, el valor predeterminado es '/tmp/sources'.
 
    La variable 'outdir' es el directorio de salida del paquete, donde
 el paquete creado es guardado. Su valor está disponible en la receta
-como '${outdir}', se puede configurar con la opción '--outdir' en la
-línea de comandos o en toquerc. Si no se especifica, el valor es
-'/tmp/packages'.
+como '${outdir}', pero sólo se puede configurar en la línea de comandos
+o en toquerc. Si no se especifica, el valor es
+'/var/cache/toque/packages'.
 
    La variable 'tardir' es el directorio donde se encuentra el archivo
 tar que contiene la fuente. El nombre completo del tarball es
@@ -270,6 +246,12 @@ significativo ocurra en la receta.
 
    Si la variable 'nopkg' es definida a "yes", el paquete no será
 creado.
+
+   La variable 'strip' define los tipos de símbolos para ser despojado
+de los archivos ejecutables, archivos de objetos compartidos y archivos
+actuales ar. Su valor está disponible en la receta a través de la
+variable '${strip}'. Los valores válidos son 'none' (o la cadena
+vacía), 'debug', 'sections', y 'unneeded'.
 
    Si la variable 'nostrip' es definida a "yes", los archivos no serán
 recortados incluso si la variable 'strip' se establece.
@@ -324,12 +306,12 @@ Tag Table:
 Node: Top237
 Node: Introducción1087
 Node: Invocando a toque1699
-Node: Recetas3713
-Node: Uso de variables4998
-Node: Variables especiales7584
-Node: Ejemplos10131
-Node: Problemas10329
-Node: Índice de concepto10900
+Node: Recetas2856
+Node: Uso de variables4141
+Node: Variables especiales6727
+Node: Ejemplos9564
+Node: Problemas9762
+Node: Índice de concepto10333
 
 End Tag Table
 

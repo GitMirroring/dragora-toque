@@ -15,7 +15,7 @@ framework_failure() { echo "failure in testing framework" ; exit 1 ; }
 lzip -V > /dev/null 2>&1
 if [ $? != 0 ] ; then echo "lzip is needed to run tests" ; exit 1 ; fi
 
-if [ ! -x "${TOQUE}" ] ; then
+if [ ! -f "${TOQUE}" ] || [ ! -x "${TOQUE}" ] ; then
 	echo "${TOQUE}: cannot execute"
 	exit 1
 fi
@@ -36,11 +36,11 @@ printf .
 
 ln -s "${testdir}"/zutils-1.2.tar.lz . || framework_failure
 echo
-"${TOQUE}" -qNn -o "${tmpdir}"/packages -t "${tmpdir}" "${testdir}"/zutils.recipe > /dev/null || fail=1
+"${TOQUE}" build -qN outdir="${tmpdir}"/packages tmpdir="${tmpdir}" nopkg=yes "${testdir}"/zutils.recipe > /dev/null || fail=1
 if [ -e packages ] ; then fail=1 ; fi
-"${TOQUE}" -qN -o "${tmpdir}"/packages -t "${tmpdir}" "${testdir}"/zutils.recipe > /dev/null || fail=1
+"${TOQUE}" build -qN outdir="${tmpdir}"/packages tmpdir="${tmpdir}" "${testdir}"/zutils.recipe > /dev/null || fail=1
 lzip -tv packages/zutils-1.2-*+1.tlz || fail=1
-"${TOQUE}" -qN -o "${tmpdir}"/packages -t "${tmpdir}" arch=noarch "${testdir}"/zutils.recipe > /dev/null || fail=1
+"${TOQUE}" build -qN outdir="${tmpdir}"/packages tmpdir="${tmpdir}" arch=noarch "${testdir}"/zutils.recipe > /dev/null || fail=1
 lzip -tv packages/zutils-1.2-noarch+1.tlz || fail=1
 
 if [ ${fail} = 0 ] ; then

@@ -11,7 +11,7 @@ File: toque.info,  Node: Top,  Next: Introduction,  Up: (dir)
 Toque Manual
 ************
 
-This manual is for Toque (version 0.1-pre27, 3 February 2014).
+This manual is for Toque (version 0.1-pre28, 25 March 2014).
 
 * Menu:
 
@@ -50,11 +50,13 @@ File: toque.info,  Node: Invoking toque,  Next: The toquerc file,  Prev: Introdu
 
 The format for running toque is:
 
-     toque [OPTIONS] [VARIABLES] RECIPE_NAMES
+     toque -h
+     toque -V
+     toque COMMAND [OPTIONS] [VARIABLES] [PACKAGE|RECIPE]...
 
    Where VARIABLES are definitions in the form 'name=value'.
 
-   Toque supports the following options:
+Toque supports the following global options:
 
 '-h'
 '--help'
@@ -64,44 +66,52 @@ The format for running toque is:
 '--version'
      Print the version number of toque on the standard output and exit.
 
-'-k'
-'--keep'
-     Keep (don't delete) '${srcdir}' and '${destdir}' after the build.
 
-'-n'
-'--nopkg'
-     Don't create a .tlz package with the contents of '${destdir}'.
+     Toque supports the following commands:
+
+'help'
+     Show list of commands.
+
+'build'
+     Build packages using recipes.
+
+'install'
+     Install packages.
+
+'remove'
+     Remove packages.
+
+'upgrade'
+     Update packages.
+
+'query'
+     Show information about installed packages.
+
+
+     All commands support the following common options:
+
+'-h'
+'--help'
+     Show the options for the given command and exit.
 
 '-N'
 '--no-rcfile'
      Don't try to read the runtime configuration file 'toquerc'.
 
-'-o DIR'
-'--outdir=DIR'
-     Directory where the produced packages are written. Its value is
-     available in the recipe through the variable '${outdir}'. If not
-     specified, it defaults to '/tmp/packages'.
-
 '-q'
 '--quiet'
      Quiet operation. Suppress all messages.
 
-'-s WHAT'
-'--strip=WHAT'
-     Types of symbols to be stripped from executables, shared object
-     files, and current ar archives. Its value is available in the
-     recipe through the variable '${strip}'. Valid values for WHAT are
-     'none' (or the empty string), 'debug', 'sections', and 'unneeded'.
-
-'-t DIR'
-'--tmpdir=DIR'
-     Base temporary directory for compilation. Its value is available
-     in the recipe through the variable '${tmpdir}'. If not specified,
-     it defaults to '/tmp/sources'.
-
 '-v'
 '--verbose'
      Verbose mode. Further -v's (up to 4) increase the verbosity level.
+
+
+     The 'build' command supports the following options:
+
+'-k'
+'--keep'
+     Keep (don't delete) '${srcdir}' and '${destdir}' after the build.
 
 
    Exit status: 0 for a normal exit, 1 for environmental problems (file
@@ -114,6 +124,18 @@ File: toque.info,  Node: The toquerc file,  Next: Recipes,  Prev: Invoking toque
 
 3 The toquerc file
 ******************
+
+'toquerc' is the runtime configuration file for toque. In it you may
+define variables and configure external tools (for example a download
+manager). The 'toquerc' file is optional; you do not need to install it
+in order to run toque.
+
+   The variables specified in the command line override those specified
+in the 'toquerc' file.
+
+   You may copy the system 'toquerc' file '${sysconfdir}/toquerc' to
+'$HOME/.toquerc' and customize these options as you like. The file
+syntax is fairly obvious and there are further instructions in it.
 
 
 File: toque.info,  Node: Recipes,  Next: Using variables,  Prev: The toquerc file,  Up: Top
@@ -199,7 +221,8 @@ like this:
 Variables defined in the command line override those specified in the
 recipe, while variables defined in the recipe override those specified
 in the toquerc file. Finally, some variables (arch, destdir, outdir,
-srcdir, tmpdir) have default values if they are not defined anywhere.
+rootdir, srcdir, tmpdir) have default values if they are not defined
+anywhere.
 
    Definitions of variables in the command line can only reference
 variables defined in toquerc and variables with default values.
@@ -219,13 +242,18 @@ File: toque.info,  Node: Special variables,  Next: Examples,  Prev: Using variab
 
 The variable 'tmpdir' is the base temporary directory for compilation.
 Its value is available in the recipe as '${tmpdir}', but it can only be
-set with the option '--tmpdir' in the command line or in toquerc. If
-not specified, it defaults to '/tmp/sources'.
+set in the command line or in toquerc. If not specified, it defaults to
+'/tmp/sources'.
 
    The variable 'outdir' is the directory where the produced packages
 are written. Its value is available in the recipe as '${outdir}', but
-it can only be set with the option '--outdir' in the command line or in
-toquerc. If not specified, it defaults to '/tmp/packages'.
+it can only be set in the command line or in toquerc. If not specified,
+it defaults to '/var/cache/toque/packages'.
+
+   The variable 'rootdir' is the prefix for the database directory.
+Its value is available in the recipe as '${rootdir}', but it can only
+be set with in the command line or in toquerc. If not specified, it
+defaults to '""'.
 
    The variable 'tardir' is defined in the recipe to the directory
 where the tarball containing the source can be found. The full name of
@@ -265,6 +293,12 @@ increase this number after any significant change in the recipe is made.
 
    If the variable 'nopkg' is defined to "yes", the package won't be
 created.
+
+   The variable 'strip' defines the types of symbols to be stripped
+from executables, shared object files, and current ar archives. Its
+value is available in the recipe through the variable '${strip}'.
+Valid values are 'none' (or the empty string), 'debug', 'sections', and
+'unneeded'.
 
    If the variable 'nostrip' is defined to "yes", the files won't be
 stripped even if the variable 'strip' is set.
@@ -318,15 +352,15 @@ Concept index
 
 Tag Table:
 Node: Top211
-Node: Introduction1020
-Node: Invoking toque1319
-Node: The toquerc file3180
-Node: Recipes3313
-Node: Using variables5006
-Node: Special variables7242
-Node: Examples9595
-Node: Problems9777
-Node: Concept index10304
+Node: Introduction1018
+Node: Invoking toque1317
+Node: The toquerc file2890
+Node: Recipes3558
+Node: Using variables5251
+Node: Special variables7496
+Node: Examples10319
+Node: Problems10501
+Node: Concept index11028
 
 End Tag Table
 

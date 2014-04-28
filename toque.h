@@ -82,7 +82,6 @@ struct Error
 
 // Defined in main.cc
 extern int verbosity;
-extern bool no_rcfile;
 void show_error( const char * const msg, const int errcode = 0,
                  const bool help = false );
 std::string to_string( const long num, const unsigned width = 1 );

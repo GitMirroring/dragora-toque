@@ -44,3 +44,17 @@ public:
   int execute() const;
   void print() const;
   };
+
+
+struct Build_options			// options for build command
+  {
+  bool keep;
+
+  Build_options()
+    :
+    keep( false ) {}
+
+  void reset() { *this = Build_options(); }
+  };
+
+extern Build_options build_options;

@@ -6,8 +6,8 @@
 @finalout
 @c %**end of header
 
-@set UPDATED 3 February 2014
-@set VERSION 0.1-pre27
+@set UPDATED 25 March 2014
+@set VERSION 0.1-pre28
 
 @dircategory Build systems
 @direntry
@@ -73,12 +73,15 @@ tells toque how to build a binary package from a source tarball.
 The format for running toque is:
 
 @example
-toque [@var{options}] [@var{variables}] @var{recipe_names}
+toque -h
+toque -V
+toque @var{command} [@var{options}] [@var{variables}] [@var{package}|@var{recipe}]...
 @end example
 
 Where @var{variables} are definitions in the form 'name=value'.
 
-Toque supports the following options:
+@noindent
+Toque supports the following global options:
 
 @table @samp
 @item -h
@@ -89,46 +92,56 @@ Print an informative help message describing the options and exit.
 @itemx --version
 Print the version number of toque on the standard output and exit.
 
-@item -k
-@itemx --keep
-Keep (don't delete) @samp{$@{srcdir@}} and @samp{$@{destdir@}} after the
-build.
+@sp 1
+@noindent
+Toque supports the following commands:
 
-@item -n
-@itemx --nopkg
-Don't create a .tlz package with the contents of @samp{$@{destdir@}}.
+@item help
+Show list of commands.
+
+@item build
+Build packages using recipes.
+
+@item install
+Install packages.
+
+@item remove
+Remove packages.
+
+@item upgrade
+Update packages.
+
+@item query
+Show information about installed packages.
+
+@sp 1
+@noindent
+All commands support the following common options:
+
+@item -h
+@itemx --help
+Show the options for the given command and exit.
 
 @item -N
 @itemx --no-rcfile
 Don't try to read the runtime configuration file @samp{toquerc}.
 
-@item -o @var{dir}
-@itemx --outdir=@var{dir}
-Directory where the produced packages are written. Its value is
-available in the recipe through the variable @samp{$@{outdir@}}. If not
-specified, it defaults to @samp{/tmp/packages}.
-
 @item -q
 @itemx --quiet
 Quiet operation. Suppress all messages.
 
-@item -s @var{what}
-@itemx --strip=@var{what}
-Types of symbols to be stripped from executables, shared object files,
-and current ar archives. Its value is available in the recipe through
-the variable @samp{$@{strip@}}. Valid values for @var{what} are
-@samp{none} (or the empty string), @samp{debug}, @samp{sections}, and
-@samp{unneeded}.
-
-@item -t @var{dir}
-@itemx --tmpdir=@var{dir}
-Base temporary directory for compilation. Its value is available in the
-recipe through the variable @samp{$@{tmpdir@}}. If not specified, it
-defaults to @samp{/tmp/sources}.
-
 @item -v
 @itemx --verbose
 Verbose mode. Further -v's (up to 4) increase the verbosity level.
+
+@sp 1
+@noindent
+The @samp{build} command supports the following options:
+
+@item -k
+@itemx --keep
+Keep (don't delete) @samp{$@{srcdir@}} and @samp{$@{destdir@}} after the
+build.
 
 @end table
 
@@ -137,9 +150,22 @@ found, invalid flags, I/O errors, etc), 2 to indicate a corrupt or
 invalid input file, 3 for an internal consistency error (eg, bug) which
 caused toque to panic.
 
+
 @node The toquerc file
 @chapter The toquerc file
 @cindex the toquerc file
+
+@file{toquerc} is the runtime configuration file for toque. In it you
+may define variables and configure external tools (for example a
+download manager). The @file{toquerc} file is optional; you do not need
+to install it in order to run toque.
+
+The variables specified in the command line override those specified in
+the @file{toquerc} file.
+
+You may copy the system @file{toquerc} file @file{$@{sysconfdir@}/toquerc}
+to @file{$HOME/.toquerc} and customize these options as you like. The
+file syntax is fairly obvious and there are further instructions in it.
 
 
 @node Recipes
@@ -230,7 +256,8 @@ Definitions of variables in toque have four levels of precedence.
 Variables defined in the command line override those specified in the
 recipe, while variables defined in the recipe override those specified
 in the toquerc file. Finally, some variables (arch, destdir, outdir,
-srcdir, tmpdir) have default values if they are not defined anywhere.
+rootdir, srcdir, tmpdir) have default values if they are not defined
+anywhere.
 
 Definitions of variables in the command line can only reference
 variables defined in toquerc and variables with default values.
@@ -249,15 +276,18 @@ variables defined in toquerc, and variables with default values.
 
 The variable @samp{tmpdir} is the base temporary directory for
 compilation. Its value is available in the recipe as @samp{$@{tmpdir@}},
-but it can only be set with the option @samp{--tmpdir} in the command
-line or in toquerc. If not specified, it defaults to
-@samp{/tmp/sources}.
+but it can only be set in the command line or in toquerc. If not
+specified, it defaults to @samp{/tmp/sources}.
 
 The variable @samp{outdir} is the directory where the produced packages
 are written. Its value is available in the recipe as @samp{$@{outdir@}},
-but it can only be set with the option @samp{--outdir} in the command
-line or in toquerc. If not specified, it defaults to
-@samp{/tmp/packages}.
+but it can only be set in the command line or in toquerc. If not
+specified, it defaults to @samp{/var/cache/toque/packages}.
+
+The variable @samp{rootdir} is the prefix for the database directory.
+Its value is available in the recipe as @samp{$@{rootdir@}}, but it can
+only be set with in the command line or in toquerc. If not specified, it
+defaults to @samp{""}.
 
 The variable @samp{tardir} is defined in the recipe to the directory
 where the tarball containing the source can be found. The full name of
@@ -298,6 +328,12 @@ increase this number after any significant change in the recipe is made.
 
 If the variable @samp{nopkg} is defined to "yes", the package won't be
 created.
+
+The variable @samp{strip} defines the types of symbols to be stripped
+from executables, shared object files, and current ar archives. Its
+value is available in the recipe through the variable @samp{$@{strip@}}.
+Valid values are @samp{none} (or the empty string), @samp{debug},
+@samp{sections}, and @samp{unneeded}.
 
 If the variable @samp{nostrip} is defined to "yes", the files won't be
 stripped even if the variable @samp{strip} is set.

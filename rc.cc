@@ -32,39 +32,10 @@
 
 namespace RC {
 
-const Arg_parser * parserp;
-Options toque_options_;
 Symbol_table symbol_table_cl;			// command line
 Symbol_table symbol_table_rc;			// toquerc
+std::vector< std::string > package_names_;
 std::vector< std::string > recipe_names_;
-
-
-const Arg_parser::Option options[] =
-  {
-  { 'h', "help",      Arg_parser::no  },
-  { 'k', "keep",      Arg_parser::no  },
-  { 'n', "nopkg",     Arg_parser::no  },
-  { 'N', "no-rcfile", Arg_parser::no  },
-  { 'o', "outdir",    Arg_parser::yes },
-  { 'q', "quiet",     Arg_parser::no  },
-  { 's', "strip",     Arg_parser::yes },
-  { 't', "tmpdir",    Arg_parser::yes },
-  { 'v', "verbose",   Arg_parser::no  },
-  { 'V', "version",   Arg_parser::no  },
-  {  0 ,  0,          Arg_parser::no  } };
-
-
-const char * optname( const int code )
-  {
-  static char buf[2] = "?";
-
-  if( code != 0 )
-    for( int i = 0; options[i].code; ++i )
-      if( code == options[i].code )
-        { if( options[i].name ) return options[i].name; else break; }
-  if( code > 0 && code < 256 ) buf[0] = code; else buf[0] = '?';
-  return buf;
-  }
 
 
 int my_fgetc( FILE * const f )
@@ -126,61 +97,6 @@ const std::string & my_fgets( FILE * const f, int & linenum )
     else s += ch;
     }
   return s;
-  }
-
-
-bool set_option_from_code( const int code, const std::string & arg,
-                           const char * const msg = "" )
-  {
-  bool error = false;
-  switch( code )
-    {
-    case 'k': toque_options_.keep = true; break;
-    case 'n': symbol_table_cl.set( "nopkg", "yes" ); break;
-    case 'N': no_rcfile = true; break;
-    case 'o': symbol_table_cl.set( "outdir", arg ); break;
-    case 'q': verbosity = -1; break;
-    case 's': symbol_table_cl.set( "strip", arg ); break;
-    case 't': symbol_table_cl.set( "tmpdir", arg ); break;
-    case 'v': if( verbosity < 4 ) { ++verbosity; } break;
-    default : if( verbosity >= 0 )
-                std::fprintf( stderr, "%sinternal error: uncaught option\n", msg );
-              return false;
-    }
-
-  if( error && verbosity >= 0 )
-    std::fprintf( stderr, "%serror: Bad argument for option '%s'.\n",
-                  msg, optname( code ) );
-  return !error;
-  }
-
-
-void my_strtok( const std::string & line, std::string & opt, std::string & arg )
-  {
-  const int len = line.size();
-  int i = 0;
-  while( i < len && std::isspace( line[i] ) ) ++i;	// strip spaces
-  int l = i;
-  char quote = 0;
-  for( ; i < len; ++i )
-    {
-    const char c = line[i];
-    if( !quote && std::isspace( c ) ) break;
-    if( c == '"' || c == '\'' )
-      { if( quote == c ) quote = 0; else if( !quote ) quote = c; }
-    }
-  opt.assign( line, l, i - l );
-
-  while( i < len && std::isspace( line[i] ) ) ++i;	// strip spaces
-  l = i;
-  for( ; i < len; ++i )
-    {
-    const char c = line[i];
-    if( !quote && std::isspace( c ) ) break;
-    if( c == '"' || c == '\'' )
-      { if( quote == c ) quote = 0; else if( !quote ) quote = c; }
-    }
-  arg.assign( line, l, i - l );
   }
 
 
@@ -399,7 +315,7 @@ bool Recipe::read_recipe()
     else while( !error_ )				// read section
       {
       std::string line = RC::my_fgets( f, linenum );
-      if( line.empty() )			// EOF
+      if( line.empty() )				// EOF
         { if( verbosity >= 0 )
             std::fprintf( stderr, "%s %d: error: Unexpected End Of File\n",
                         filename_, linenum );
@@ -430,7 +346,7 @@ bool Recipe::read_recipe()
   }
 
 
-const RC::Options & RC::toque_options() { return toque_options_; }
+const std::vector< std::string > & RC::package_names() { return package_names_; }
 
 const std::vector< std::string > & RC::recipe_names() { return recipe_names_; }
 
@@ -456,7 +372,8 @@ bool RC::get_value( const std::string & name, std::string & value,
       throw Error( "'program' not defined but needed for default 'destdir'." );
     value = tmpdir + "/package-" + program; return true;
     }
-  if( name == "outdir" ) { value = "/tmp/packages"; return true; }
+  if( name == "outdir" ) { value = "/var/cache/toque/packages"; return true; }
+  if( name == "rootdir" ) { value = ""; return true; }
   if( name == "srcdir" )
     {
     std::string tmpdir, program, version;
@@ -479,7 +396,7 @@ int RC::process_rcfile( const std::string & name )
   FILE * const f = std::fopen( name.c_str(), "r" );
   if( !f ) return 1;
 
-  if( verbosity >= 0 )
+  if( verbosity >= 1 )
     { std::fprintf( stderr, "Processing '%s'... ", name.c_str() );
       std::fflush( stderr ); }
 
@@ -489,79 +406,36 @@ int RC::process_rcfile( const std::string & name )
   while( true )
     {
     const std::string & line = RC::my_fgets( f, linenum );
-    if( line.empty() ) break;		// EOF
-    if( line[0] != '-' )		// Create new variable
-      {
-      const std::string msg = ( retval ? name : "\n" + name );
-      if( !parse_variable( line, symbol_table_rc, 0, msg.c_str(), linenum ) )
-        retval = 2;
-      }
-    else			// Set an option
-      {
-      std::string opt, arg;
-      my_strtok( line, opt, arg );
-      const std::string msg = ( retval ? name : "\n" + name ) + ' ' +
-                              to_string( linenum );
-      const Arg_parser parser( opt.c_str(), arg.c_str(), options );
-      if( parser.error().size() || !parser.arguments() || !parser.code( 0 ) )
-        { if( verbosity >= 0 )
-            std::fprintf( stderr, "%s%s\n", msg.c_str(), parser.error().c_str() );
-          retval = 2; }
-      else
-        { if( !set_option_from_code( parser.code( 0 ), parser.argument( 0 ),
-                                     msg.c_str() ) ) retval = 2; }
-      }
+    if( line.empty() ) break;				// EOF
+    const std::string msg = ( retval ? name : "\n" + name );
+    if( !parse_variable( line, symbol_table_rc, 0, msg.c_str(), linenum ) )
+      retval = 2;
     }
   std::fclose( f );
-  if( !retval && verbosity >= 0 ) std::fprintf( stderr, "done\n" );
+  if( !retval && verbosity >= 1 ) std::fprintf( stderr, "done\n" );
   return retval;
   }
 
 
-    // Returns 0 if success, 1 if invalid option.
-int RC::process_options()
+    // Returns 0 if success, 1 if invalid variable.
+int RC::process_arguments( const Arg_parser & parser, int argind )
   {
-  if( verbosity >= 0 )
-    { std::fprintf( stderr, "Processing options... " );
-      std::fflush( stderr ); }
-
-  int argind = 0;
-  for( ; argind < parserp->arguments(); ++argind )
+  for( int v = 1; argind < parser.arguments(); ++argind )
     {
-    const int code = parserp->code( argind );
-    if( !code ) break;				// recipe or variable
-    if( !set_option_from_code( code, parserp->argument( argind ), "\n" ) )
-      return 1;
-    }
-  for( int v = 1; argind < parserp->arguments(); ++argind )
-    {
-    const std::string & arg = parserp->argument( argind );
-    if( arg.find( '=' ) >= arg.size() )			// recipe
-      { recipe_names_.push_back( arg ); continue; }
+    const std::string & arg = parser.argument( argind );
+    if( arg.find( '=' ) >= arg.size() )			// package or recipe
+      {
+      const std::string ext( ".tlz" );
+      if( arg.size() > ext.size() &&
+          arg.compare( arg.size() - ext.size(), ext.size(), ext ) == 0 )
+        package_names_.push_back( arg );
+      else
+        recipe_names_.push_back( arg );
+      continue;
+      }
     if( !parse_variable( arg, symbol_table_cl, 0, "\ncommand line variable", v ) )
       return 1;
     ++v;
-    }
-
-  if( verbosity >= 0 ) std::fprintf( stderr, "done\n" );
-  delete parserp;
-  if( recipe_names_.empty() )
-    { show_error( "You must specify at least one recipe.", 0, true ); return 1; }
-  return 0;
-  }
-
-
-int RC::read_options( const int argc, const char * const argv[] )
-  {
-  parserp = new Arg_parser( argc, argv, options );
-  if( parserp->error().size() )				// bad option
-    { show_error( parserp->error().c_str(), 0, true ); return 1; }
-  for( int i = 0; i < parserp->arguments(); ++i )
-    {
-    const int code = parserp->code( i );
-    if( code == 'h' || code == 'V' ) return code;
-    if( code == 'N' ) no_rcfile = true;
-    if( code == 'q' ) verbosity = -1;
     }
   return 0;
   }

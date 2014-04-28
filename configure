@@ -6,7 +6,7 @@
 # to copy, distribute and modify it.
 
 pkgname=toque
-pkgversion=0.1-pre27
+pkgversion=0.1-pre28
 progname=toque
 srctrigger=doc/${pkgname}.texi
 

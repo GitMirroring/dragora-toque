@@ -46,23 +46,30 @@ const char * const config_file_name = "toquerc";
 const char * const     program_year = "2014";
 const char * invocation_name = 0;
 
+enum Mode { m_none, m_build };
+
 
 void show_help()
   {
   std::printf( "%s - A source builder based on recipes.\n", Program_name );
-  std::printf( "\nUsage: %s [options] [variables] recipe_names\n", invocation_name );
+  std::printf( "\nUsage: %s <command> [options] [variables] [package|recipe]...\n", invocation_name );
   std::printf( "  'variables' are definitions in the form 'name=value'.\n"
-               "\nOptions:\n"
+               "\nGlobal options:\n"
                "  -h, --help             display this help and exit\n"
                "  -V, --version          output version information and exit\n"
-               "  -k, --keep             keep (don't delete) srcdir and destdir\n"
-               "  -n, --nopkg            don't create a .tlz package\n"
+               "\nCommands:\n"
+               "  help                   show list of commands\n"
+               "  build                  build packages using recipes\n"
+               "  install                install packages\n"
+               "  remove                 remove packages\n"
+               "  upgrade                update packages\n"
+               "\nCommon options:\n"
+               "  -h, --help             show options for the given command and exit\n"
                "  -N, --no-rcfile        don't read runtime configuration file\n"
-               "  -o, --outdir=<dir>     directory where packages are written\n"
                "  -q, --quiet            suppress all messages\n"
-               "  -s, --strip=<what>     types of symbols to be stripped from object files\n"
-               "  -t, --tmpdir=<dir>     temporary directory for compilation\n"
                "  -v, --verbose          be verbose (a 2nd -v gives more)\n"
+               "\nBuild command options:\n"
+               "  -k, --keep             keep (don't delete) srcdir and destdir\n"
                "\nExit status: 0 for a normal exit, 1 for environmental problems (file\n"
                "not found, invalid flags, I/O errors, etc), 2 to indicate a corrupt or\n"
                "invalid input file, 3 for an internal consistency error (eg, bug) which\n"
@@ -72,9 +79,21 @@ void show_help()
   }
 
 
+void show_build_help()
+  {
+  std::printf( "Usage: %s build [options] [variables] recipe_names\n", invocation_name );
+  std::printf( "\nBuild command options:\n"
+               "  -h, --help             display this help and exit\n"
+               "  -k, --keep             keep (don't delete) srcdir and destdir\n"
+               "  -N, --no-rcfile        don't read runtime configuration file\n"
+               "  -q, --quiet            suppress all messages\n"
+               "  -v, --verbose          be verbose (a 2nd -v gives more)\n" );
+  }
+
+
 void show_version()
   {
-  std::printf( "%s %s\n", Program_name, PROGVERSION );
+  std::printf( "%s %s\n", program_name, PROGVERSION );
   std::printf( "Copyright (C) %s Antonio Diaz Diaz.\n", program_year );
   std::printf( "License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>\n"
                "This is free software: you are free to change and redistribute it.\n"
@@ -85,7 +104,7 @@ void show_version()
 void internal_error( const char * const msg )
   {
   if( verbosity >= 0 )
-    std::fprintf( stderr, "%s: internal error: %s.\n", program_name, msg );
+    std::fprintf( stderr, "%s: internal error: %s\n", program_name, msg );
   std::exit( 3 );
   }
 
@@ -100,8 +119,10 @@ bool use_it_anyway( const std::string & name )
   }
 
 
-void process_config_file()
+void maybe_process_config_file( const Arg_parser & parser )
   {
+  for( int i = 0; i < parser.arguments(); ++i )
+    if( parser.code( i ) == 'N' ) return;
   if( verbosity >= 0 ) std::fprintf( stderr, "\n" );
   std::string name;
   const char * p = std::getenv( "HOME" ); if( p ) name = p;
@@ -124,7 +145,6 @@ void process_config_file()
 
 
 int verbosity = 0;
-bool no_rcfile = false;
 
 
 void show_error( const char * const msg, const int errcode,
@@ -136,7 +156,7 @@ void show_error( const char * const msg, const int errcode,
       {
       std::fprintf( stderr, "%s: %s", program_name, msg );
       if( errcode > 0 )
-        std::fprintf( stderr, ": %s", std::strerror( errcode ) );
+        std::fprintf( stderr, ": %s.", std::strerror( errcode ) );
       std::fprintf( stderr, "\n" );
       }
     if( help )
@@ -161,32 +181,111 @@ std::string to_string( const long num, const unsigned width )
 
 int main( const int argc, const char * const argv[] )
   {
+  const Arg_parser::Option * options = 0;
+  Mode program_mode = m_none;
   invocation_name = argv[0];
 
-  int retval = RC::read_options( argc, argv );
-  if( retval )
+  if( argc <= 1 ) { show_help(); return 0; }		// no command given
+
+  const Arg_parser::Option m_build_options[] =
     {
-    if( retval == 'h' ) { show_help(); return 0; }
-    if( retval == 'V' ) { show_version(); return 0; }
-    return retval;
+    { 'h', "help",      Arg_parser::no  },
+    { 'k', "keep",      Arg_parser::no  },
+    { 'N', "no-rcfile", Arg_parser::no  },
+    { 'q', "quiet",     Arg_parser::no  },
+    { 'v', "verbose",   Arg_parser::no  },
+    {  0 ,  0,          Arg_parser::no  } };
+
+  { // parse operation
+  const Arg_parser::Option operations[] =
+    {
+    { 'h', "help",      Arg_parser::no  },
+    { 'V', "version",   Arg_parser::no  },
+    {  0 ,  0,          Arg_parser::no  } };
+
+  const Arg_parser parser( argv[1], ( argc > 2 ) ? argv[2] : 0, operations );
+  if( parser.error().size() )				// bad operation
+    { show_error( parser.error().c_str(), 0, true ); return 1; }
+
+  if( parser.arguments() > 0 )
+    {
+    const int code = parser.code( 0 );
+    if( code == 'h' ) { show_help(); return 0; }
+    if( code == 'V' ) { show_version(); return 0; }
+    if( code ) internal_error( "uncaught option" );
+    const std::string & command = parser.argument( 0 );
+    if( command == "help" ) { show_help(); return 0; }
+    if( command == "build" )
+      { program_mode = m_build; options = m_build_options; }
     }
 
+  if( program_mode == m_none )
+    {
+    show_error( "error: Bad command.", 0, true );
+    return 1;
+    }
+  } // end parse operation
+
+  const Arg_parser parser( argc - 1, argv + 1, options );
+  if( parser.error().size() )				// bad option
+    { show_error( parser.error().c_str(), 0, true ); return 1; }
+
+  int retval = 0;
   try {
-    if( !no_rcfile ) process_config_file();
-    retval = RC::process_options();
+    maybe_process_config_file( parser );
+
+    int argind = 0;
+    for( ; argind < parser.arguments(); ++argind )
+      {
+      const int code = parser.code( argind );
+      if( !code ) break;					// no more options
+      switch( code )					// common options
+        {
+        case 'N': continue;
+        case 'q': verbosity = -1; continue;
+        case 'v': if( verbosity < 4 ) { ++verbosity; } continue;
+        }
+//    const char * arg = parser.argument( argind ).c_str();
+      switch( program_mode )
+        {
+        case m_none: internal_error( "invalid operation" ); break;
+        case m_build:
+          switch( code )
+            {
+            case 'h': show_build_help(); return 0;
+            case 'k': build_options.keep = true;
+            default : internal_error( "uncaught option" );
+            }
+        }
+      } // end process options
+
+    retval = RC::process_arguments( parser, argind );
     if( retval ) return retval;
 
-    for( unsigned i = 0; i < RC::recipe_names().size(); ++i )
+    switch( program_mode )
       {
-      if( verbosity >= 1 )
-        std::fprintf( stderr, "\nprocessing recipe %d of %d (%s)\n",
-                      i + 1, (int)RC::recipe_names().size(),
-                      RC::recipe_names()[i].c_str() );
-      Recipe recipe( RC::recipe_names()[i].c_str() );
-      if( recipe.error() ) { retval = 2; ; break; }
-      if( verbosity >= 1 ) recipe.print();
-      retval = recipe.execute();
-      if( retval ) break;
+      case m_none:
+        break;
+      case m_build:
+        if( RC::package_names().size() )
+          { show_error( "Package names not allowed in build command.", 0, true );
+            return 1; }
+        if( RC::recipe_names().empty() )
+          { show_error( "You must specify at least one recipe.", 0, true );
+            return 1; }
+        for( unsigned i = 0; i < RC::recipe_names().size(); ++i )
+          {
+          if( verbosity >= 1 )
+            std::fprintf( stderr, "\nprocessing recipe %d of %d (%s)\n",
+                          i + 1, (int)RC::recipe_names().size(),
+                          RC::recipe_names()[i].c_str() );
+          Recipe recipe( RC::recipe_names()[i].c_str() );
+          if( recipe.error() ) { retval = 2; ; break; }
+          if( verbosity >= 1 ) recipe.print();
+          retval = recipe.execute();
+          if( retval ) break;
+          }
+        break;
       }
     }
   catch( Error e ) { show_error( e.msg ); retval = 1; }
