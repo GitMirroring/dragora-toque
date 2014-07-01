@@ -11,7 +11,7 @@ File: toque.info,  Node: Top,  Next: Introduction,  Up: (dir)
 Toque Manual
 ************
 
-This manual is for Toque (version 0.1-pre28, 25 March 2014).
+This manual is for Toque (version 0.1-pre29, 28 June 2014).
 
 * Menu:
 
@@ -352,15 +352,15 @@ Concept index
 
 Tag Table:
 Node: Top211
-Node: Introduction1018
-Node: Invoking toque1317
-Node: The toquerc file2890
-Node: Recipes3558
-Node: Using variables5251
-Node: Special variables7496
-Node: Examples10319
-Node: Problems10501
-Node: Concept index11028
+Node: Introduction1017
+Node: Invoking toque1316
+Node: The toquerc file2889
+Node: Recipes3557
+Node: Using variables5250
+Node: Special variables7495
+Node: Examples10318
+Node: Problems10500
+Node: Concept index11027
 
 End Tag Table
 

@@ -6,7 +6,7 @@
 # to copy, distribute and modify it.
 
 pkgname=toque
-pkgversion=0.1-pre28
+pkgversion=0.1-pre29
 progname=toque
 srctrigger=doc/${pkgname}.texi
 
@@ -66,7 +66,7 @@ while [ $# != 0 ] ; do
 		echo "  --infodir=DIR         info files directory [${infodir}]"
 		echo "  --mandir=DIR          man pages directory [${mandir}]"
 		echo "  --sysconfdir=DIR      read-only single-machine data directory [${sysconfdir}]"
-		echo "  CXX=COMPILER          C++ compiler to use [g++]"
+		echo "  CXX=COMPILER          C++ compiler to use [${CXX}]"
 		echo "  CPPFLAGS=OPTIONS      command line options for the preprocessor [${CPPFLAGS}]"
 		echo "  CXXFLAGS=OPTIONS      command line options for the C++ compiler [${CXXFLAGS}]"
 		echo "  LDFLAGS=OPTIONS       command line options for the linker [${LDFLAGS}]"

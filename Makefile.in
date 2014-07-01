@@ -107,7 +107,7 @@ dist : doc
 	  $(DISTNAME)/doc/$(pkgname)_es.info \
 	  $(DISTNAME)/doc/$(pkgname)_es.texi \
 	  $(DISTNAME)/testsuite/check.sh \
-	  $(DISTNAME)/testsuite/zutils-1.2.tar.lz \
+	  $(DISTNAME)/testsuite/zutils-1.3-pre1.tar.lz \
 	  $(DISTNAME)/testsuite/zutils.recipe \
 	  $(DISTNAME)/$(pkgname)rc \
 	  $(DISTNAME)/*.h \

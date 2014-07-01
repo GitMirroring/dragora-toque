@@ -34,14 +34,14 @@ printf .
 "${TOQUE}" -V > /dev/null || fail=1
 printf .
 
-ln -s "${testdir}"/zutils-1.2.tar.lz . || framework_failure
+ln -s "${testdir}"/zutils-1.3-pre1.tar.lz . || framework_failure
 echo
 "${TOQUE}" build -qN outdir="${tmpdir}"/packages tmpdir="${tmpdir}" nopkg=yes "${testdir}"/zutils.recipe > /dev/null || fail=1
 if [ -e packages ] ; then fail=1 ; fi
 "${TOQUE}" build -qN outdir="${tmpdir}"/packages tmpdir="${tmpdir}" "${testdir}"/zutils.recipe > /dev/null || fail=1
-lzip -tv packages/zutils-1.2-*+1.tlz || fail=1
+lzip -tv packages/zutils-1.3-pre1-*+1.tlz || fail=1
 "${TOQUE}" build -qN outdir="${tmpdir}"/packages tmpdir="${tmpdir}" arch=noarch "${testdir}"/zutils.recipe > /dev/null || fail=1
-lzip -tv packages/zutils-1.2-noarch+1.tlz || fail=1
+lzip -tv packages/zutils-1.3-pre1-noarch+1.tlz || fail=1
 
 if [ ${fail} = 0 ] ; then
 	echo "tests completed successfully."
