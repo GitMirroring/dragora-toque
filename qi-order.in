@@ -1,0 +1,134 @@
+#! /bin/sh
+#  This file is part of the qi package manager
+#
+#  Copyright (C) 2014  Matias A. Fonzo
+#
+#  This program is free software: you can redistribute it and/or modify
+#  it under the terms of the GNU General Public License as published by
+#  the Free Software Foundation, either version 2 of the License, or
+#  (at your option) any later version.
+#
+#  This program is distributed in the hope that it will be useful,
+#  but WITHOUT ANY WARRANTY; without even the implied warranty of
+#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#  GNU General Public License for more details.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+# EXIT STATUS
+# 1   = Common errors
+# 2   = Qi cannot operate
+# 3   = Does not end in .order
+# 127 = File not found, expected
+
+# Where to find the commands
+bindir=`echo "$0" | sed -e 's,[^/]*$,,'`
+
+# Functions
+usage() {
+  printf '%s\n' \
+   "Usage: qi order [options] .order(s)"                            \
+   ""                                                               \
+   "Order command options:"                                         \
+   "  -h, --help             display this help and exit"            \
+   "  -w, --warn             warn about the order of dependencies"  \
+   ""
+}
+
+# Handle options
+no_rcfile=
+while [ "$1" ] ; do
+  case "$1" in
+    -w|--warn)
+      warn=warn
+      shift 1
+      ;;
+    -N|--no-rcfile)
+      no_rcfile='-N'
+      shift 1
+      ;;
+    -h|--help)
+      usage
+      exit
+      ;;
+    -*)
+      echo "Unknown option: $1" 1>&2
+      usage 1>&2
+      exit 1
+      ;;
+    *)
+      break
+      ;;
+  esac
+done
+
+# If there are no arguments, one order is required
+if [ $# -eq 0 ] ; then
+  printf '%s\n' "" \
+   "qi: build: You must specify at least one order." \
+   "Try 'qi order --help' for more information."
+  exit 1
+fi
+
+# Main loop
+for file in "$@" ; do
+  if [ ! -f "$file" ] ; then
+    echo "qi: order: File '${file}' not found or not regular" 1>&2
+    CODE=127
+    break;
+  fi
+
+  if [ "${file##*.}" != "order" ] ; then
+    echo "qi: order: File '${file}' does not end in .order" 1>&2
+    CODE=3
+    continue;
+  fi
+
+  # Get a clean list of the file while prints its content in reverse order,
+  # lines containing: colons, comments, parentheses, end of line, and blank
+  # lines, are removed.  The parentheses are used to insert a reference.
+  # The last 'awk' in the pipe, removes duplicate, nonconsecutive lines.
+
+  list="$(awk '{ gsub( /:|^#(.*)$|\([^)]*)|^$/,"" ); for( i=NF ; i>0 ; i-- ) printf( "%s\n", $i ) }' "$file" | awk '!s[$0]++')"
+
+  # Test to validate the content
+  for i in $list ; do
+    if [ "$i" ] ; then	# It has one item
+      break
+    else
+      echo "qi: order: The list does not have any item. I can't continue." 1>&2
+      CODE=2
+      break 2;	# Break the two loops.
+    fi
+  done
+
+  if [ "$warn" = "warn" ] ; then
+    printf '%s\n' "[ $file ]:" "$list"
+    CODE=0
+    continue;
+  fi
+
+  # Start to build
+  set -o noglob ; unset IFS	# Prevent pathname expansion.
+  for i in $list ; do
+    case "$i" in
+      */*)
+        recipe="$(dirname "$i")/${i##*/}.recipe"	# Detects if the recipe is under a directory.
+        ;;
+      *)
+        recipe="${i}.recipe"				# Compose as the expected name.extension.
+        ;;
+    esac
+
+    "${bindir}"toque build ${no_rcfile} "$recipe"
+    CODE=$?
+    if [ $CODE -ne 0 ] ; then
+      echo "qi: order: Error trying to build '$recipe' (return code: $CODE)" 1>&2
+      break 2;	# Break the two loops.
+    fi
+  done
+done
+
+exit $CODE
+

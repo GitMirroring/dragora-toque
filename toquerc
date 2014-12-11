@@ -9,7 +9,20 @@
 # Whitespace around the parameter name and value is ignored.
 # Value can be a list of words with embedded spaces.
 # Syntax: <name> = <value>
+#
+# Uncomment a variable to set a new value.
+# For more information type: info toque 'the toquerc file'
 
-#	configure_args = CXXFLAGS='-Wall -W -O2'
-#	download = /usr/bin/wget --continue --wait=1 --no-check-certificate
-#	rsync = /usr/bin/rsync --verbose --itemize-changes --archive
+# FIRST SECTION: general.
+#
+# Download manager for HTTP(s) and FTP protocols:
+download = /usr/bin/wget --continue --wait=1 --tries=5 --no-check-certificate
+
+# Download manager for the RSYNC protocol:
+rsync = /usr/bin/rsync --verbose --archive --progress --itemize-changes
+
+
+# SECOND SECTION: build settings.
+#
+# Arguments for 'configure':
+configure_args = --prefix=/usr --libexecdir=/usr/libexec --bindir=/usr/bin --sbindir=/usr/sbin --sysconfdir=/etc --includedir=/usr/include --localstatedir=/var --mandir=/usr/share/man --infodir=/usr/share/info

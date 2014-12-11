@@ -6,8 +6,8 @@
 @finalout
 @c %**end of header
 
-@set UPDATED 28 June 2014
-@set VERSION 0.1-pre29
+@set UPDATED 27 November 2014
+@set VERSION 0.1-pre32
 
 @dircategory Build systems
 @direntry
@@ -256,8 +256,8 @@ Definitions of variables in toque have four levels of precedence.
 Variables defined in the command line override those specified in the
 recipe, while variables defined in the recipe override those specified
 in the toquerc file. Finally, some variables (arch, destdir, outdir,
-rootdir, srcdir, tmpdir) have default values if they are not defined
-anywhere.
+pkgname, recipedir, rootdir, srcdir, tmpdir) have default values if they
+are not defined anywhere.
 
 Definitions of variables in the command line can only reference
 variables defined in toquerc and variables with default values.
@@ -274,20 +274,26 @@ variables defined in toquerc, and variables with default values.
 @chapter Special variables
 @cindex special variables
 
-The variable @samp{tmpdir} is the base temporary directory for
-compilation. Its value is available in the recipe as @samp{$@{tmpdir@}},
-but it can only be set in the command line or in toquerc. If not
-specified, it defaults to @samp{/tmp/sources}.
+The four variables @samp{outdir}, @samp{recipedir}, @samp{rootdir} and
+@samp{tmpdir} can only be set in the command line or in toquerc. If not
+specified, they have default values.
 
-The variable @samp{outdir} is the directory where the produced packages
-are written. Its value is available in the recipe as @samp{$@{outdir@}},
-but it can only be set in the command line or in toquerc. If not
-specified, it defaults to @samp{/var/cache/toque/packages}.
+@samp{outdir} is the directory where the produced packages are written.
+Its value is available in the recipe as @samp{$@{outdir@}}. Defaults to
+@samp{/var/cache/toque/packages}.
 
-The variable @samp{rootdir} is the prefix for the database directory.
-Its value is available in the recipe as @samp{$@{rootdir@}}, but it can
-only be set with in the command line or in toquerc. If not specified, it
-defaults to @samp{""}.
+@samp{recipedir} is the working directory of recipes. If a recipe is not
+found in the current directory and its name does not contain slashes,
+toque tries to read the recipe from @samp{recipedir}. Its value is
+available in the recipe as @samp{$@{recipedir@}}. Defaults to
+@samp{/usr/src/toque/recipes}.
+
+@samp{rootdir} is the prefix for the database directory. Its value is
+available in the recipe as @samp{$@{rootdir@}}. Defaults to @samp{""}.
+
+@samp{tmpdir} is the base temporary directory for compilation. Its value
+is available in the recipe as @samp{$@{tmpdir@}}. Defaults to
+@samp{/tmp/sources}.
 
 The variable @samp{tardir} is defined in the recipe to the directory
 where the tarball containing the source can be found. The full name of
@@ -300,6 +306,17 @@ tarball to be built. Usually is defined as
 @samp{$@{program@}-$@{version@}.tar.@var{ext}}, where @var{ext} is the
 extension of the compression format used.
 
+The variable @samp{tarpath} is defined in the recipe to a
+comma-separated list of freely mixed directories and remote locations
+(http://*, ftp://* or rsync://*) from where the tarball containing the
+source can be copied or downloaded in case it is not found at
+@samp{tardir}. The elements in @samp{tarpath} are tried in order, much
+like @samp{$PATH} is tried by the shell to find commands. Relative
+directories in @samp{tarpath} are relative to @samp{tardir}. The
+variable @samp{download} defines the command used for http and ftp
+locations, while the variable @samp{rsync} defines the command used for
+rsync locations
+
 The two variables @samp{srcdir} and @samp{destdir} can be defined in
 toquerc or in the recipe, as any other variable, but if they are not,
 toque uses default values for them when building the package.
@@ -310,8 +327,9 @@ toque uses default values for them when building the package.
 @samp{destdir} is the place where the built package will be installed,
 and defaults to @samp{$@{tmpdir@}/package-$@{program@}}.
 
-The variables @samp{program}, @samp{version}, @samp{arch}, and
-@samp{release}, are used to produce the name of the package in the form
+If @samp{pkgname} is left undefined, the variables @samp{program},
+@samp{version}, @samp{arch}, and @samp{release}, are used to produce the
+name of the package in the form
 @samp{$@{program@}-$@{version@}-$@{arch@}+$@{release@}.tlz}. All of them
 must be defined in the recipe (or in toquerc, or in the command line)
 excepting @samp{arch}, which has as default value the output of

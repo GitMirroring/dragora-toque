@@ -102,8 +102,8 @@ bool remove_dir( const std::string & dir )
 
   if( stat( dir.c_str(), &st ) == 0 && S_ISDIR( st.st_mode ) )
     {
-    std::string command = "chmod -R a+rwX " + dir;	// make sure "rm" will work
-    std::system( command.c_str() );		// ignore errors
+    std::string command = "chmod -R a+rwX " + dir;	// ensure rm will work
+    std::system( command.c_str() );			// ignore errors
     command = "rm -rf " + dir;
     const int status = std::system( command.c_str() );
     if( status != 0 ) { cant_execute( command, status ); return false; }
@@ -154,9 +154,10 @@ void Recipe::strip_files( const std::string & dir ) const
         std::fclose( f );
         if( elf_opts.size() &&
             size >= 18 && std::memcmp( buf, "\177ELF", 4 ) == 0 &&
-            ( buf[16] == 2 || buf[16] == 3 ) && buf[17] == 0 )
+            ( ( buf[5] == 1 && ( buf[16] == 2 || buf[16] == 3 ) && buf[17] == 0 ) ||
+              ( buf[5] == 2 && ( buf[17] == 2 || buf[17] == 3 ) && buf[16] == 0 ) ) )
           {
-          // ELF executable || ELF shared object
+          // ELF executable || ELF shared object (LSB or MSB)
           const std::string command = "strip " + elf_opts + ' ' + name;
 //std::fprintf( stderr, "command = '%s'\n", command.c_str() );
           std::system( command.c_str() );		// ignore errors
@@ -172,6 +173,120 @@ void Recipe::strip_files( const std::string & dir ) const
         }
       }
     }
+  }
+
+
+int Recipe::download_and_extract_tarball( const std::string & cwd,
+                                          const std::string & tmpdir ) const
+  {
+  int status;
+  struct stat st;
+  std::string command, tardir, tarname;
+  bool sha1sum_pending = false;
+
+  if( !RC::get_value( "tardir", tardir, &symbol_table ) )
+    { show_error( "'tardir' not defined." ); return 2; }
+  if( tardir == "." ) tardir = cwd;
+  if( !RC::get_value( "tarname", tarname, &symbol_table ) )
+    { show_error( "'tarname' not defined." ); return 2; }
+  const std::string full_tarname = tardir + '/' + tarname;
+  const std::string full_sha1sum_name = full_tarname + ".sha1sum'";
+  if( stat( full_tarname.c_str(), &st ) != 0 )
+    {
+    std::string tarpath;
+    if( RC::get_value( "tarpath", tarpath, &symbol_table ) && tarpath.size() )
+      {
+      unsigned l = 0;
+      while( l < tarpath.size() )
+        {
+        unsigned r = tarpath.find( ',', l );
+        if( r > tarpath.size() ) r = tarpath.size();	// no ',' found
+        if( r - l > 1 )					// non-empty path
+          {
+          std::string download, rsync;
+          std::string full_tarname2( tarpath, l, r - l );
+          const unsigned dirlen = full_tarname2.size();
+          const bool isprotocol = full_tarname2.find( ':' ) < dirlen;
+          maybe_append_slash( full_tarname2 ); full_tarname2 += tarname;
+          if( verbosity >= 0 )
+            std::fprintf( stderr, "Downloading '%s'.\n", full_tarname2.c_str() );
+          if( isprotocol && dirlen > 8 &&
+              ( full_tarname2.compare( 0, 7, "http://" ) == 0 ||
+                full_tarname2.compare( 0, 8, "https://" ) == 0 ||
+                full_tarname2.compare( 0, 6, "ftp://" ) == 0 ) &&
+              RC::get_value( "download", download, &symbol_table ) &&
+              download.size() )
+            {
+            command = "cd " + tardir + " && " + download + ' ' +
+                      full_tarname2 + " 2> /dev/null";
+            if( std::system( command.c_str() ) == 0 ) break;
+            }
+          else if( isprotocol && dirlen > 8 &&
+                   full_tarname2.compare( 0, 8, "rsync://" ) == 0 &&
+                   RC::get_value( "rsync", rsync, &symbol_table ) &&
+                   rsync.size() )
+            {
+            command = "cd " + tardir + " && " + rsync + ' ' +
+                      full_tarname2 + " 2> /dev/null";
+            if( std::system( command.c_str() ) == 0 ) break;
+            }
+          else if( !isprotocol && dirlen > 0 )
+            {
+            command = "cd " + tardir + " && cp " + full_tarname2 + ' ' +
+                      tarname + " 2> /dev/null";
+            if( std::system( command.c_str() ) == 0 ) break;
+            }
+          }
+        l = r + 1;
+        }
+      }
+    if( stat( full_tarname.c_str(), &st ) != 0 )
+      {
+      std::string msg = "Can't stat source tar file '" + full_tarname + '\'';
+      show_error( msg.c_str(), errno );
+      return 1;
+      }
+    if( !S_ISREG( st.st_mode ) )
+      {
+      std::string msg = "Source tar file '" + full_tarname + "' is not a regular file.";
+      show_error( msg.c_str() );
+      return 1;
+      }
+    command = "touch '" + full_tarname + '\'';		// update timestamp
+    status = std::system( command.c_str() );
+    if( status != 0 ) return cant_execute( command, status );
+    command = "tar -tf '" + full_tarname + '\'';	// verify source tarball
+    status = std::system( command.c_str() );
+    if( status != 0 ) return cant_execute( command, status );
+    sha1sum_pending = true;
+    }
+  else
+    {
+    const time_t modtime = st.st_mtime;
+    if( stat( full_sha1sum_name.c_str(), &st ) != 0 || modtime > st.st_mtime )
+      sha1sum_pending = true;
+    }
+
+  if( sha1sum_pending )					// create sha1sum
+    {
+    command = "sha1sum '" + full_tarname + "' > '" + full_sha1sum_name;
+    status = std::system( command.c_str() );
+    if( status != 0 ) return cant_execute( command, status );
+    }
+
+  // verify sha1sum
+  command = "cd " + tardir + " && sha1sum -c '" + full_sha1sum_name;
+  status = std::system( command.c_str() );
+  if( status != 0 ) return cant_execute( command, status );
+
+  // extract tarball
+  command = "mkdir -p " + tmpdir;
+  status = std::system( command.c_str() );
+  if( status != 0 ) return cant_execute( command, status );
+  command = "cd " + tmpdir + " && tar -xf '" + full_tarname + '\'';
+  status = std::system( command.c_str() );
+  if( status != 0 ) return cant_execute( command, status );
+  return 0;
   }
 
 
@@ -199,38 +314,19 @@ int Recipe::execute() const
     { show_error( "'srcdir' must be at least two levels below '/'." ); return 2; }
   if( !remove_dir( srcdir ) ) return 1;
 
-  // extract source tarball (creates srcdir)
-  std::string tardir, tarname, tmpdir;
-  if( !RC::get_value( "tardir", tardir, &symbol_table ) )
-    { show_error( "'tardir' not defined." ); return 2; }
-  if( !RC::get_value( "tarname", tarname, &symbol_table ) )
-    { show_error( "'tarname' not defined." ); return 2; }
+  // download (if needed) and extract source tarball (creates srcdir)
+  std::string tmpdir;
   if( !RC::get_value( "tmpdir", tmpdir, &symbol_table ) )
     { show_error( "'tmpdir' not defined." ); return 2; }
-  const std::string full_tarname =
-    ( ( tardir == "." ) ? cwd : tardir ) + '/' + tarname;
-  if( stat( full_tarname.c_str(), &st ) != 0 )
-    {
-    std::string msg = "Can't stat source tar file '" + full_tarname + '\'';
-    show_error( msg.c_str(), errno );
-    return 1;
-    }
-  if( !S_ISREG( st.st_mode ) )
-    {
-    std::string msg = "Source tar file '" + full_tarname + "' is not a regular file.";
-    show_error( msg.c_str() );
-    return 1;
-    }
-  command = "mkdir -p " + tmpdir;
-  status = std::system( command.c_str() );
-  if( status != 0 ) return cant_execute( command, status );
-  command = "cd " + tmpdir + " && tar -xf " + full_tarname;
-  status = std::system( command.c_str() );
-  if( status != 0 ) return cant_execute( command, status );
+  const int retval = download_and_extract_tarball( cwd, tmpdir );
+  if( retval ) return retval;
 
-  // change permissions
+  // change ownerships and permissions
   if( stat( srcdir.c_str(), &st ) == 0 && S_ISDIR( st.st_mode ) )
     {
+    if( getuid() == 0 )
+      { command = "chown -R 0:0 " + srcdir;
+        std::system( command.c_str() ); }		// ignore errors
     command = "chmod -R u+w,go-w,a+rX-s " + srcdir;
     status = std::system( command.c_str() );
     if( status != 0 ) return cant_execute( command, status );
@@ -252,8 +348,10 @@ int Recipe::execute() const
     }
 
   // strip files
-  std::string nostrip;
-  if( ( ar_opts.size() || elf_opts.size() ) &&
+  std::string arch, nostrip;
+  if( !RC::get_value( "arch", arch, &symbol_table ) )
+    { show_error( "'arch' not defined." ); return 2; }
+  if( ( ar_opts.size() || elf_opts.size() ) && arch != "noarch" &&
       ( !RC::get_value( "nostrip", nostrip, &symbol_table ) || nostrip != "yes" ) )
     strip_files( destdir );
 
@@ -267,28 +365,37 @@ int Recipe::execute() const
     }
   else if( !RC::get_value( "nopkg", nopkg, &symbol_table ) || nopkg != "yes" )
     {
-    std::string outdir, program, version, arch, release;
+    std::string dbdir, outdir, pkgname;
+    if( !RC::get_value( "dbdir", dbdir, &symbol_table ) )
+      { show_error( "'dbdir' not defined." ); return 2; }
     if( !RC::get_value( "outdir", outdir, &symbol_table ) )
       { show_error( "'outdir' not defined." ); return 2; }
-    if( !RC::get_value( "program", program, &symbol_table ) )
-      { show_error( "'program' not defined." ); return 2; }
-    if( !RC::get_value( "version", version, &symbol_table ) )
-      { show_error( "'version' not defined." ); return 2; }
-    if( !RC::get_value( "arch", arch, &symbol_table ) )
-      { show_error( "'arch' not defined." ); return 2; }
-    if( !RC::get_value( "release", release, &symbol_table ) )
-      { show_error( "'release' not defined." ); return 2; }
-    if( chdir( destdir.c_str() ) != 0 ) return cant_change( destdir );
-    // create outdir
-    command = "mkdir -p " + outdir;
+    if( !RC::get_value( "pkgname", pkgname, &symbol_table ) || pkgname.empty() )
+      {
+      std::string program, version, release;
+      if( !RC::get_value( "program", program, &symbol_table ) )
+        { show_error( "'program' not defined." ); return 2; }
+      if( !RC::get_value( "version", version, &symbol_table ) )
+        { show_error( "'version' not defined." ); return 2; }
+      if( !RC::get_value( "release", release, &symbol_table ) )
+        { show_error( "'release' not defined." ); return 2; }
+      pkgname = program + '-' + version + '-' + arch + '+' + release + ".tlz";
+      }
+
+    // create outdir, copy recipe into package
+    const std::string recipe_dest = destdir + '/' + dbdir + "/recipes";
+    command = "mkdir -p '" + outdir + "' '" + recipe_dest + '\'';
     status = std::system( command.c_str() );
     if( status != 0 ) return cant_execute( command, status );
-    const std::string name =
-      program + '-' + version + '-' + arch + '+' + release + ".tlz";
+    command = "cp -p '" + std::string( filename_ ) + "' '" + recipe_dest + "/'";
+    status = std::system( command.c_str() );
+    if( status != 0 ) return cant_execute( command, status );
+
     if( verbosity >= 0 )
       std::fprintf( stderr, "Creating package '%s' in '%s'...\n",
-                    name.c_str(), outdir.c_str() );
-    command = "tar -c * | lzip -9v > '" + outdir + '/' + name + '\'';
+                    pkgname.c_str(), outdir.c_str() );
+    if( chdir( destdir.c_str() ) != 0 ) return cant_change( destdir );
+    command = "tar -c ./* | lzip -9v > '" + outdir + '/' + pkgname + '\'';
     status = std::system( command.c_str() );
     if( status != 0 ) return cant_execute( command, status );
     }

@@ -34,6 +34,7 @@ namespace RC {
 
 Symbol_table symbol_table_cl;			// command line
 Symbol_table symbol_table_rc;			// toquerc
+std::vector< std::string > order_names_;
 std::vector< std::string > package_names_;
 std::vector< std::string > recipe_names_;
 
@@ -222,7 +223,8 @@ bool Recipe::parse_strip_opts( const std::string & arg )
     if( r - l < 1 ) break;				// empty opt
     const std::string opt( arg, l, r - l );
     if( opt == "debug" )
-      add_option( ar_opts, "--strip-debug" );
+      { add_option( ar_opts, "--strip-debug" );
+        add_option( elf_opts, "--strip-debug" ); }
     else if( opt == "sections" )
       add_option( elf_opts,
                   "--remove-section=.comment --remove-section=.note" );
@@ -264,10 +266,16 @@ bool Recipe::read_recipe()
   {
   FILE * const f = std::fopen( filename_, "r" );
   if( !f )
-    { if( verbosity >= 0 )
-        std::fprintf( stderr, "Can't open recipe file '%s': %s.\n",
-                      filename_, std::strerror( errno ) );
-      error_ = true; return false; }
+    {
+    if( verbosity >= 0 )
+      {
+      char buf[256];
+      snprintf( buf, sizeof buf, "Can't open recipe file '%s': %s.",
+                filename_, std::strerror( errno ) );
+      show_error( buf );
+      }
+    error_ = true; return false;
+    }
   int linenum = 0;
   bool section_found = false;
   error_ = false;
@@ -346,6 +354,8 @@ bool Recipe::read_recipe()
   }
 
 
+const std::vector< std::string > & RC::order_names() { return order_names_; }
+
 const std::vector< std::string > & RC::package_names() { return package_names_; }
 
 const std::vector< std::string > & RC::recipe_names() { return recipe_names_; }
@@ -354,15 +364,14 @@ const std::vector< std::string > & RC::recipe_names() { return recipe_names_; }
 bool RC::get_value( const std::string & name, std::string & value,
                     const Symbol_table * const symbol_tablep )
   {
-  if( symbol_tablep )			// symbol_table of recipe
-    {
-    if( symbol_table_cl.find( name, value ) ) return true;
+  if( symbol_table_cl.find( name, value ) ) return true;
+  if( symbol_tablep )				// symbol_table of recipe
     if( symbol_tablep->find( name, value ) ) return true;
-    }
   if( symbol_table_rc.find( name, value ) ) return true;
 
   // return default values of variables
   if( name == "arch" ) { value = get_default_arch(); return true; }
+  if( name == "dbdir" ) { value = "/var/lib/toque"; return true; }
   if( name == "destdir" )
     {
     std::string tmpdir, program;
@@ -373,6 +382,7 @@ bool RC::get_value( const std::string & name, std::string & value,
     value = tmpdir + "/package-" + program; return true;
     }
   if( name == "outdir" ) { value = "/var/cache/toque/packages"; return true; }
+  if( name == "recipedir" ) { value = "/usr/src/toque/recipes"; return true; }
   if( name == "rootdir" ) { value = ""; return true; }
   if( name == "srcdir" )
     {
@@ -425,9 +435,9 @@ int RC::process_arguments( const Arg_parser & parser, int argind )
     const std::string & arg = parser.argument( argind );
     if( arg.find( '=' ) >= arg.size() )			// package or recipe
       {
-      const std::string ext( ".tlz" );
-      if( arg.size() > ext.size() &&
-          arg.compare( arg.size() - ext.size(), ext.size(), ext ) == 0 )
+      if( arg.size() > 6 && arg.compare( arg.size() - 6, 6, ".order" ) == 0 )
+        order_names_.push_back( arg );
+      else if( arg.size() > 4 && arg.compare( arg.size() - 4, 4, ".tlz" ) == 0 )
         package_names_.push_back( arg );
       else
         recipe_names_.push_back( arg );

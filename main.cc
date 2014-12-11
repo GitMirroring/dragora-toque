@@ -31,6 +31,7 @@
 #include <vector>
 #include <fcntl.h>
 #include <unistd.h>
+#include <sys/stat.h>
 
 #include "arg_parser.h"
 #include "toque.h"
@@ -46,8 +47,6 @@ const char * const config_file_name = "toquerc";
 const char * const     program_year = "2014";
 const char * invocation_name = 0;
 
-enum Mode { m_none, m_build };
-
 
 void show_help()
   {
@@ -60,7 +59,9 @@ void show_help()
                "\nCommands:\n"
                "  help                   show list of commands\n"
                "  build                  build packages using recipes\n"
+               "  erupt                  examine packages with debugging purposes\n"
                "  install                install packages\n"
+               "  order                  resolves the build order through .order files\n"
                "  remove                 remove packages\n"
                "  upgrade                update packages\n"
                "\nCommon options:\n"
@@ -68,8 +69,10 @@ void show_help()
                "  -N, --no-rcfile        don't read runtime configuration file\n"
                "  -q, --quiet            suppress all messages\n"
                "  -v, --verbose          be verbose (a 2nd -v gives more)\n"
-               "\nBuild command options:\n"
+               "\nOptions for command 'build':\n"
                "  -k, --keep             keep (don't delete) srcdir and destdir\n"
+               "\nOptions for command 'order':\n"
+               "  -w, --warn             warn about the order of dependencies\n"
                "\nExit status: 0 for a normal exit, 1 for environmental problems (file\n"
                "not found, invalid flags, I/O errors, etc), 2 to indicate a corrupt or\n"
                "invalid input file, 3 for an internal consistency error (eg, bug) which\n"
@@ -81,7 +84,7 @@ void show_help()
 
 void show_build_help()
   {
-  std::printf( "Usage: %s build [options] [variables] recipe_names\n", invocation_name );
+  std::printf( "Usage: %s build [options] [variables] <recipe_files>\n", invocation_name );
   std::printf( "\nBuild command options:\n"
                "  -h, --help             display this help and exit\n"
                "  -k, --keep             keep (don't delete) srcdir and destdir\n"
@@ -91,10 +94,23 @@ void show_build_help()
   }
 
 
+void show_order_help()
+  {
+  std::printf( "Usage: %s order [options] <order_files>\n", invocation_name );
+  std::printf( "\nOrder command options:\n"
+               "  -h, --help             display this help and exit\n"
+               "  -N, --no-rcfile        don't read runtime configuration file\n"
+               "  -q, --quiet            suppress all messages\n"
+               "  -v, --verbose          be verbose (a 2nd -v gives more)\n"
+               "  -w, --warn             warn about the order of dependencies\n" );
+  }
+
+
 void show_version()
   {
   std::printf( "%s %s\n", program_name, PROGVERSION );
   std::printf( "Copyright (C) %s Antonio Diaz Diaz.\n", program_year );
+  std::printf( "Copyright (C) %s Matias A. Fonzo.\n", program_year );
   std::printf( "License GPLv2+: GNU GPL version 2 or later <http://gnu.org/licenses/gpl.html>\n"
                "This is free software: you are free to change and redistribute it.\n"
                "There is NO WARRANTY, to the extent permitted by law.\n" );
@@ -106,6 +122,15 @@ void internal_error( const char * const msg )
   if( verbosity >= 0 )
     std::fprintf( stderr, "%s: internal error: %s\n", program_name, msg );
   std::exit( 3 );
+  }
+
+
+std::string dir_prefix( std::string arg )
+  {
+  unsigned i = arg.size();
+  while( i > 0 && arg[i-1] != '/' ) --i;
+  arg.resize( i );
+  return arg;
   }
 
 
@@ -138,7 +163,8 @@ void maybe_process_config_file( const Arg_parser & parser )
   if( retval == 0 || ( retval == 2 && use_it_anyway( name ) ) ) return;
   RC::reset();
   if( verbosity >= 0 )
-    std::fprintf( stderr, "Couldn't open '%s'\n", name.c_str() );
+    std::fprintf( stderr, "%s: Couldn't open '%s'.\n",
+                  program_name, name.c_str() );
   }
 
 } // end namespace
@@ -179,10 +205,20 @@ std::string to_string( const long num, const unsigned width )
   }
 
 
+void maybe_append_slash( std::string & arg )
+  {
+  if( arg.size() && arg[arg.size()-1] != '/' ) arg += '/';
+  }
+
+
 int main( const int argc, const char * const argv[] )
   {
+  enum Mode { m_none, m_build, m_order };
+
   const Arg_parser::Option * options = 0;
   Mode program_mode = m_none;
+  std::vector< const char * > order_args;	// args to qi-order, maybe empty
+  const std::string bindir = dir_prefix( argv[0] );
   invocation_name = argv[0];
 
   if( argc <= 1 ) { show_help(); return 0; }		// no command given
@@ -194,6 +230,15 @@ int main( const int argc, const char * const argv[] )
     { 'N', "no-rcfile", Arg_parser::no  },
     { 'q', "quiet",     Arg_parser::no  },
     { 'v', "verbose",   Arg_parser::no  },
+    {  0 ,  0,          Arg_parser::no  } };
+
+  const Arg_parser::Option m_order_options[] =
+    {
+    { 'h', "help",      Arg_parser::no  },
+    { 'N', "no-rcfile", Arg_parser::no  },
+    { 'q', "quiet",     Arg_parser::no  },
+    { 'v', "verbose",   Arg_parser::no  },
+    { 'w', "warn",      Arg_parser::no  },
     {  0 ,  0,          Arg_parser::no  } };
 
   { // parse operation
@@ -212,11 +257,13 @@ int main( const int argc, const char * const argv[] )
     const int code = parser.code( 0 );
     if( code == 'h' ) { show_help(); return 0; }
     if( code == 'V' ) { show_version(); return 0; }
-    if( code ) internal_error( "uncaught option" );
+    if( code ) internal_error( "uncaught option." );
     const std::string & command = parser.argument( 0 );
     if( command == "help" ) { show_help(); return 0; }
     if( command == "build" )
       { program_mode = m_build; options = m_build_options; }
+    else if( command == "order" )
+      { program_mode = m_order; options = m_order_options; }
     }
 
   if( program_mode == m_none )
@@ -238,24 +285,31 @@ int main( const int argc, const char * const argv[] )
     for( ; argind < parser.arguments(); ++argind )
       {
       const int code = parser.code( argind );
-      if( !code ) break;					// no more options
+      if( !code ) break;				// no more options
       switch( code )					// common options
         {
-        case 'N': continue;
+        case 'N': order_args.push_back( "-N" ); continue;
         case 'q': verbosity = -1; continue;
         case 'v': if( verbosity < 4 ) { ++verbosity; } continue;
         }
 //    const char * arg = parser.argument( argind ).c_str();
       switch( program_mode )
         {
-        case m_none: internal_error( "invalid operation" ); break;
+        case m_none: internal_error( "invalid operation." ); break;
         case m_build:
           switch( code )
             {
             case 'h': show_build_help(); return 0;
-            case 'k': build_options.keep = true;
-            default : internal_error( "uncaught option" );
-            }
+            case 'k': build_options.keep = true; break;
+            default : internal_error( "uncaught option." );
+            } break;
+        case m_order:
+          switch( code )
+            {
+            case 'h': show_order_help(); return 0;
+            case 'w': order_args.push_back( "-w" ); break;
+            default : internal_error( "uncaught option." );
+            } break;
         }
       } // end process options
 
@@ -267,6 +321,9 @@ int main( const int argc, const char * const argv[] )
       case m_none:
         break;
       case m_build:
+        if( RC::order_names().size() )
+          { show_error( "Order names not allowed in build command.", 0, true );
+            return 1; }
         if( RC::package_names().size() )
           { show_error( "Package names not allowed in build command.", 0, true );
             return 1; }
@@ -275,16 +332,44 @@ int main( const int argc, const char * const argv[] )
             return 1; }
         for( unsigned i = 0; i < RC::recipe_names().size(); ++i )
           {
+          std::string name( RC::recipe_names()[i] );
           if( verbosity >= 1 )
             std::fprintf( stderr, "\nprocessing recipe %d of %d (%s)\n",
-                          i + 1, (int)RC::recipe_names().size(),
-                          RC::recipe_names()[i].c_str() );
-          Recipe recipe( RC::recipe_names()[i].c_str() );
+                          i + 1, (int)RC::recipe_names().size(), name.c_str() );
+          struct stat st;
+          if( stat( name.c_str(), &st ) != 0 &&
+              name.find( '/' ) >= name.size() )
+            {
+            std::string recipedir;
+            RC::get_value( "recipedir", recipedir );
+            if( recipedir.size() )
+              { maybe_append_slash( recipedir );
+                recipedir += name; name = recipedir; }
+            }
+          Recipe recipe( name.c_str() );
           if( recipe.error() ) { retval = 2; ; break; }
           if( verbosity >= 1 ) recipe.print();
           retval = recipe.execute();
           if( retval ) break;
           }
+        break;
+      case m_order:
+        if( RC::package_names().size() )
+          { show_error( "Package names not allowed in order command.", 0, true );
+            return 1; }
+        if( RC::recipe_names().size() )
+          { show_error( "Recipe names not allowed in order command.", 0, true );
+            return 1; }
+        if( RC::order_names().empty() )
+          { show_error( "You must specify at least one order file.", 0, true );
+            return 1; }
+        std::string command = bindir; command += "qi-order";
+        for( unsigned i = 0; i < order_args.size(); ++i )
+          { command += ' '; command += order_args[i]; }
+        for( unsigned i = 0; i < RC::order_names().size(); ++i )
+          { command += ' '; command += RC::order_names()[i]; }
+        int status = std::system( command.c_str() );
+        if( status != 0 ) return 1;
         break;
       }
     }

@@ -85,3 +85,4 @@ extern int verbosity;
 void show_error( const char * const msg, const int errcode = 0,
                  const bool help = false );
 std::string to_string( const long num, const unsigned width = 1 );
+void maybe_append_slash( std::string & arg );

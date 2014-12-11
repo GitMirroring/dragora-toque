@@ -19,12 +19,13 @@ class Arg_parser;
 
 namespace RC {
 
+const std::vector< std::string > & order_names();
 const std::vector< std::string > & package_names();
 const std::vector< std::string > & recipe_names();
 
      // Returns true if 'name' is defined (even to the empty string).
 bool get_value( const std::string & name, std::string & value,
-                const Symbol_table * const symbol_tablep );
+                const Symbol_table * const symbol_tablep = 0 );
 
     // Returns 0 for success, 1 for file not found, 2 for syntax error.
 int process_rcfile( const std::string & name );

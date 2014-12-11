@@ -35,6 +35,8 @@ class Recipe				// Build data from recipe
   bool fill_description( FILE * const f, int & linenum );
   bool read_recipe();
   void strip_files( const std::string & dir ) const;
+  int download_and_extract_tarball( const std::string & cwd,
+                                    const std::string & tmpdir ) const;
 
 public:
   Recipe( const char * const name );

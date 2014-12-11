@@ -1,0 +1,52 @@
+program = lzlib
+version = 1.6
+release = 1
+
+tardir = ${tmpdir}
+tarname = ${program}-${version}.tar
+jobs = 1
+
+docs = AUTHORS COPYING ChangeLog NEWS README
+docdir = /usr/share/doc/${program}-${version}
+
+configure_args = --prefix=/usr --bindir=/bin
+
+build {
+  cd ${srcdir}
+
+  ./configure ${configure_args}
+  make -j${jobs}
+  make install DESTDIR=${destdir}
+
+  # Compress info documents (if needed)
+  if [ -d ${destdir}/usr/share/info ] ; then \
+    rm -f ${destdir}/usr/share/info/dir && \
+    gzip -9 ${destdir}/usr/share/info/* ; \
+  fi
+
+  # Compress and link manual pages (if needed)
+  if [ -d ${destdir}/usr/share/man ] ; then \
+    ( cd ${destdir}/usr/share/man && \
+      find . -type f -exec gzip -9 '{}' ';' && \
+      find . -type l | while read file ; do \
+        ln -sf $$(readlink $${file}).gz $${file}.gz && \
+        rm $${file} ; \
+      done ; \
+    ) ; \
+  fi
+
+  # Copy the documentation
+  mkdir -p ${destdir}${docdir} && cp -a ${docs} ${destdir}${docdir}
+}
+
+description {
+Lzlib is a data compression library providing in-memory LZMA compression
+and decompression functions, including integrity checking of the
+decompressed data. The compressed data format used by the library is the
+lzip format. Lzlib is written in C.
+
+The lzip file format is designed for data sharing and long-term
+archiving, taking into account both data integrity and decoder
+availability.
+
+}

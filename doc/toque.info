@@ -11,7 +11,7 @@ File: toque.info,  Node: Top,  Next: Introduction,  Up: (dir)
 Toque Manual
 ************
 
-This manual is for Toque (version 0.1-pre29, 28 June 2014).
+This manual is for Toque (version 0.1-pre32, 27 November 2014).
 
 * Menu:
 
@@ -221,8 +221,8 @@ like this:
 Variables defined in the command line override those specified in the
 recipe, while variables defined in the recipe override those specified
 in the toquerc file. Finally, some variables (arch, destdir, outdir,
-rootdir, srcdir, tmpdir) have default values if they are not defined
-anywhere.
+pkgname, recipedir, rootdir, srcdir, tmpdir) have default values if they
+are not defined anywhere.
 
    Definitions of variables in the command line can only reference
 variables defined in toquerc and variables with default values.
@@ -240,20 +240,24 @@ File: toque.info,  Node: Special variables,  Next: Examples,  Prev: Using variab
 6 Special variables
 *******************
 
-The variable 'tmpdir' is the base temporary directory for compilation.
-Its value is available in the recipe as '${tmpdir}', but it can only be
-set in the command line or in toquerc. If not specified, it defaults to
-'/tmp/sources'.
+The four variables 'outdir', 'recipedir', 'rootdir' and 'tmpdir' can
+only be set in the command line or in toquerc. If not specified, they
+have default values.
 
-   The variable 'outdir' is the directory where the produced packages
-are written. Its value is available in the recipe as '${outdir}', but
-it can only be set in the command line or in toquerc. If not specified,
-it defaults to '/var/cache/toque/packages'.
+   'outdir' is the directory where the produced packages are written.
+Its value is available in the recipe as '${outdir}'. Defaults to
+'/var/cache/toque/packages'.
 
-   The variable 'rootdir' is the prefix for the database directory.
-Its value is available in the recipe as '${rootdir}', but it can only
-be set with in the command line or in toquerc. If not specified, it
-defaults to '""'.
+   'recipedir' is the working directory of recipes. If a recipe is not
+found in the current directory and its name does not contain slashes,
+toque tries to read the recipe from 'recipedir'. Its value is available
+in the recipe as '${recipedir}'. Defaults to '/usr/src/toque/recipes'.
+
+   'rootdir' is the prefix for the database directory. Its value is
+available in the recipe as '${rootdir}'. Defaults to '""'.
+
+   'tmpdir' is the base temporary directory for compilation. Its value
+is available in the recipe as '${tmpdir}'. Defaults to '/tmp/sources'.
 
    The variable 'tardir' is defined in the recipe to the directory
 where the tarball containing the source can be found. The full name of
@@ -266,6 +270,16 @@ tarball to be built. Usually is defined as
 '${program}-${version}.tar.EXT', where EXT is the extension of the
 compression format used.
 
+   The variable 'tarpath' is defined in the recipe to a comma-separated
+list of freely mixed directories and remote locations (http://*,
+ftp://* or rsync://*) from where the tarball containing the source can
+be copied or downloaded in case it is not found at 'tardir'. The
+elements in 'tarpath' are tried in order, much like '$PATH' is tried by
+the shell to find commands. Relative directories in 'tarpath' are
+relative to 'tardir'. The variable 'download' defines the command used
+for http and ftp locations, while the variable 'rsync' defines the
+command used for rsync locations
+
    The two variables 'srcdir' and 'destdir' can be defined in toquerc
 or in the recipe, as any other variable, but if they are not, toque
 uses default values for them when building the package.
@@ -276,11 +290,11 @@ uses default values for them when building the package.
    'destdir' is the place where the built package will be installed,
 and defaults to '${tmpdir}/package-${program}'.
 
-   The variables 'program', 'version', 'arch', and 'release', are used
-to produce the name of the package in the form
-'${program}-${version}-${arch}+${release}.tlz'. All of them must be
-defined in the recipe (or in toquerc, or in the command line) excepting
-'arch', which has as default value the output of 'uname -m'.
+   If 'pkgname' is left undefined, the variables 'program', 'version',
+'arch', and 'release', are used to produce the name of the package in
+the form '${program}-${version}-${arch}+${release}.tlz'. All of them
+must be defined in the recipe (or in toquerc, or in the command line)
+excepting 'arch', which has as default value the output of 'uname -m'.
 
    'program': name of the package.
 
@@ -352,15 +366,15 @@ Concept index
 
 Tag Table:
 Node: Top211
-Node: Introduction1017
-Node: Invoking toque1316
-Node: The toquerc file2889
-Node: Recipes3557
-Node: Using variables5250
-Node: Special variables7495
-Node: Examples10318
-Node: Problems10500
-Node: Concept index11027
+Node: Introduction1021
+Node: Invoking toque1320
+Node: The toquerc file2893
+Node: Recipes3561
+Node: Using variables5254
+Node: Special variables7519
+Node: Examples11125
+Node: Problems11307
+Node: Concept index11834
 
 End Tag Table
 
