@@ -6,8 +6,8 @@
 @finalout
 @c %**end of header
 
-@set UPDATED 27 de noviembre de 2014
-@set VERSION 0.1-pre32
+@set UPDATED 8 de enero de 2015
+@set VERSION 0.1-pre33
 
 @dircategory Construcción de sistemas
 @direntry
@@ -46,7 +46,7 @@ Este manual es para Toque (versión @value{VERSION}, @value{UPDATED}).
 @end menu
 
 @sp 1
-Copyright @copyright{} 2013, 2014 Matías A. Fonzo.
+Copyright @copyright{} 2013-2015 Matías A. Fonzo.
 
 Este manual es documentación libre: usted tiene permiso ilimitado
 para copiar, distribuir y modificar.
@@ -303,7 +303,7 @@ por toda la eternidad, si no es más.
 
 Si usted encuentra un error en toque, por favor envíe un correo
 electrónico a @email{toque-bug@@nongnu.org}. Incluya el número de
-versión, que se puede encontrar ejecutando @w{@samp{toque --version}}.
+versión, que se puede encontrar ejecutando @w{@code{toque --version}}.
 
 
 @node Índice de concepto

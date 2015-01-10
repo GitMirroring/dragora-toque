@@ -1,5 +1,5 @@
 /*  Toque - A source builder based on recipes.
-    Copyright (C) 2012, 2013, 2014 Antonio Diaz Diaz.
+    Copyright (C) 2012-2015 Antonio Diaz Diaz.
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -109,14 +109,6 @@ bool remove_dir( const std::string & dir )
     if( status != 0 ) { cant_execute( command, status ); return false; }
     }
   return true;
-  }
-
-
-std::string my_getcwd()
-  {
-  char cwd[1024];
-  if( getcwd( cwd, sizeof cwd ) != cwd ) cwd[0] = 0;
-  return std::string( cwd );
   }
 
 } // end namespace
@@ -296,9 +288,8 @@ int Recipe::execute() const
   std::string command;
   struct stat st;
 
-  std::string cwd = my_getcwd();
-  if( cwd.empty() )
-    { show_error( "Can't obtain the current working directory." ); return 1; }
+  const std::string cwd = my_getcwd();
+  if( cwd.empty() ) return 1;
 
   // remove destdir (if it exists)
   std::string destdir;

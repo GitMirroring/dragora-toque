@@ -1,0 +1,224 @@
+#! /bin/sh
+#  This file is part of the qi package manager
+#
+#  Copyright (C) 2014  Matias A. Fonzo
+#
+#  This program is free software: you can redistribute it and/or modify
+#  it under the terms of the GNU General Public License as published by
+#  the Free Software Foundation, either version 2 of the License, or
+#  (at your option) any later version.
+#
+#  This program is distributed in the hope that it will be useful,
+#  but WITHOUT ANY WARRANTY; without even the implied warranty of
+#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#  GNU General Public License for more details.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+# EXIT STATUS
+# 1   = Common errors
+# 2   = Qi cannot operate
+# 3   = Does not end in .tlz
+# 5   = Package already installed
+# 6   = Tarball malformed
+# 127 = File not found, expected
+
+# Where to find the commands / functions
+libexecdir=${libexecdir:-@LIBEXECDIR@/qi}
+
+# Functions
+usage() {
+  printf '%s\n' \
+   "Usage: qi install [options] [variables] package(s).tlz"                  \
+   "  'variables' are definitions in the form 'name=value'."                 \
+   ""                                                                        \
+   "Defaults values are specified in brackets."                              \
+   ""                                                                        \
+   "Install command options:"                                                \
+   "  -h, --help             display this help and exit"                     \
+   "  -f, --force            overwrite an installed package"                 \
+   "  -w, --warn             warn about the files that will be overwritten"  \
+   ""                                                                        \
+   "Directory variables:"                                                    \
+   "  dbdir    database directory [${dbdir}]"                                \
+   "  rootdir  root directory for main installation [${rootdir}]"            \
+   "  tmpdir   temporary directory for package's decompression [${dbdir}]"   \
+   ""
+}
+
+# Load functions to handle the config file
+#. "${libexecdir}/functions/qirc"
+
+_checkArgument() {
+  if [ "$1" = "" ] ; then       # Report empty argument.
+    echo "qi: install: '${2}' requires an argument. See 'qi install --help'" 1>&2
+    exit 1
+  fi
+}
+
+# Variable's values by default
+dbdir=/var/lib/qi
+rootdir=/
+tmpdir=/var/tmp/qi
+force=noforce
+warn=nowarn
+
+# Get values from the config file
+if [ -f "@SYSCONFDIR@/qirc" ] && [ -s "@SYSCONFDIR@/qirc" ] ; then
+  echo "[-] Reading config file @SYSCONFDIR@/qirc ..."
+  getValue dbdir    && dbdir="$value"
+  getValue rootdir  && rootdir="$value"
+  getValue tmpdir   && tmpdir="$value"
+else
+  echo "WARNING: @SYSCONFDIR@/qirc: File empty or not regular." 1>&2
+fi
+
+# Handle options / variables
+while [ "$1" ] ; do
+  case "$1" in
+    -f|--force)
+      force=force
+      shift 1
+      ;;
+    -w|--warn)
+      warn=warn
+      shift 1
+      ;;
+    -h|--help)
+      usage
+      exit
+      ;;
+    -*)
+      echo "Unknown option: $1" 1>&2
+      usage 1>&2
+      exit 1
+      ;;
+    dbdir=*)
+      dbdir="${1#*=}"
+      _checkArgument "$dbdir" 'dbdir='
+      shift 1
+      ;;
+    rootdir=*)
+      rootdir="${1#*=}"
+      _checkArgument "$rootdir" 'rootdir='
+      shift 1
+      ;;
+    tmpdir=*)
+      tmpdir="${1#*=}"
+      _checkArgument "$tmpdir" 'tmpdir='
+      shift 1
+      ;;
+    *[=]*)
+      echo "Unknown variable name: $1" 1>&2
+      usage 1>&2
+      exit 1
+      ;;
+    *)
+      break
+      ;;
+  esac
+done
+
+# If there are no arguments, one package is required
+if [ $# -eq 0 ] ; then
+  printf '%s\n' "" \
+   "qi: install: You must specify at least one package." \
+   "Try 'qi install --help' for more information."
+  exit 1
+fi
+
+# Unload from memory unnecessary variables and internal functions
+unset value usage getValue _checkArgument
+
+# Functions used in the loop
+
+# A function to reflect the base name
+_basename() { local name ; name="${1##*/}" ; printf %s "${name%$2}"; }
+
+# Default mask
+umask 022
+
+# Main loop
+for package in "$@" ; do
+  if [ ! -f "$package" ] ; then
+    echo "qi: install: File '${package}' not found or not regular" 1>&2
+    CODE=127
+    break;
+  fi
+
+  if [ "${package##*.}" != "tlz" ] ; then
+    echo "qi: install: File '${package}' does not end in .tlz" 1>&2
+    CODE=3
+    continue;
+  fi
+
+  pkgname="$(_basename "$package" .tlz)"
+
+  # Check and run the --warn option
+  if [ "$warn" = "warn" ] ; then
+    echo "%%% Scanning "$package" ..."
+    tar -tvvf "$package" | awk '!/^drwx/'	# Exclude directories in the list
+    CODE=$?
+    if [ $CODE -ne 0 ] ; then
+      echo "qi: install: An error occurred while trying to scan the package" 1>&2
+      CODE=2
+      break;
+    fi
+    continue;
+  fi
+
+  # Check availability and report it
+  if [ "$force" != "force" ] && [ -r "${dbdir}"/$pkgname ] ; then
+    echo "qi: install: Package '$pkgname' already installed" 1>&2
+    CODE=5
+    break;
+  fi
+
+  # Create directories as needed
+  for directory in "$rootdir" "$dbdir" "$tmpdir" ; do
+    if [ ! -d "$directory" ] ; then
+      if ! mkdir -p "$directory" ; then
+        echo "qi: install: Error while trying to create \`$directory'" 1>&2
+        exit 1;
+      fi
+    fi
+  done
+
+  echo "Checking filesystem status ..."
+  if [ ! -w "$rootdir" ] ; then
+    echo "qi: install: Cannot write on rootdir '${rootdir}' seems in read-only mode to me ($(id -nu))." 1>&2
+    exit 2;
+  fi
+  if [ ! -w "$dbdir" ] ; then
+    echo "qi: install: Cannot write on dbdir '${dbdir}' seems in read-only mode to me ($(id -nu))." 1>&2
+    exit 2;
+  fi
+  if [ ! -w "$tmpdir" ] ; then
+    echo "qi: install: Cannot write on tmpdir '${tmpdir}' seems in read-only mode to me ($(id -nu))." 1>&2
+    exit 2;
+  fi
+
+  echo "Testing package integrity ..."
+  tar -tf "$package" > /dev/null
+  CODE=$?
+  if [ $CODE -ne 0 ] ; then
+    echo "qi: install: Error testing the integrity of the package (tar return code: $CODE)" 1>&2
+    CODE=6
+    break;
+  fi
+
+  echo "Installing package '$pkgname' at \`$rootdir' ..."
+  tar xvpf "$package" -C "$rootdir" > "${dbdir}"/$pkgname
+  CODE=$?
+  if [ $CODE -ne 0 ] ; then
+    echo "qi: install: An error occurred installing the package \`$pkgname' (tar return code: $CODE)" 1>&2
+    CODE=2
+    break;
+  fi
+  # Clean up registry: removes blank lines or lines starting with "./"
+  sed -i 's/^.\///;/^$/d' "${dbdir}"/$pkgname
+done
+
+exit $CODE
+

@@ -6,8 +6,8 @@
 @finalout
 @c %**end of header
 
-@set UPDATED 27 November 2014
-@set VERSION 0.1-pre32
+@set UPDATED 8 January 2015
+@set VERSION 0.1-pre33
 
 @dircategory Build systems
 @direntry
@@ -47,7 +47,7 @@ This manual is for Toque (version @value{VERSION}, @value{UPDATED}).
 @end menu
 
 @sp 1
-Copyright @copyright{} 2012, 2013, 2014 Antonio Diaz Diaz.
+Copyright @copyright{} 2012-2015 Antonio Diaz Diaz.
 
 This manual is free documentation: you have unlimited permission
 to copy, distribute and modify it.
@@ -376,7 +376,7 @@ for all eternity, if not longer.
 
 If you find a bug in toque, please send electronic mail to
 @email{toque-bug@@nongnu.org}. Include the version number, which you can
-find by running @w{@samp{toque --version}}.
+find by running @w{@code{toque --version}}.
 
 
 @node Concept index

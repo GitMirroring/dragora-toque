@@ -8,7 +8,7 @@ INSTALL_DIR = $(INSTALL) -d -m 755
 SHELL = /bin/sh
 
 objs = arg_parser.o rc.o recipe.o main.o
-scripts = qi-order
+scripts = qi-install qi-order
 
 
 .PHONY : all install install-bin install-info install-man \
@@ -21,6 +21,10 @@ all : $(progname) $(scripts)
 
 $(progname) : $(objs)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $(objs)
+
+qi-install : qi-install.in
+	cat $(VPATH)/qi-install.in > $@
+	chmod a+x qi-install
 
 qi-order : qi-order.in
 	cat $(VPATH)/qi-order.in > $@
@@ -70,6 +74,7 @@ install-bin : all
 	if [ ! -d "$(DESTDIR)$(sbindir)" ] ; then $(INSTALL_DIR) "$(DESTDIR)$(sbindir)" ; fi
 	if [ ! -d "$(DESTDIR)$(sysconfdir)" ] ; then $(INSTALL_DIR) "$(DESTDIR)$(sysconfdir)" ; fi
 	$(INSTALL_PROGRAM) ./$(progname) "$(DESTDIR)$(sbindir)/$(progname)"
+	$(INSTALL_SCRIPT) ./qi-install "$(DESTDIR)$(sbindir)/qi-install"
 	$(INSTALL_SCRIPT) ./qi-order "$(DESTDIR)$(sbindir)/qi-order"
 	$(INSTALL_DATA) $(VPATH)/$(pkgname)rc "$(DESTDIR)$(sysconfdir)/$(pkgname)rc"
 
@@ -100,6 +105,7 @@ uninstall : uninstall-man uninstall-info uninstall-bin
 
 uninstall-bin :
 	-rm -f "$(DESTDIR)$(sbindir)/$(progname)"
+	-rm -f "$(DESTDIR)$(sbindir)/qi-install"
 	-rm -f "$(DESTDIR)$(sbindir)/qi-order"
 	-rm -f "$(DESTDIR)$(sysconfdir)/$(pkgname)rc"
 

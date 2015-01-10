@@ -1,5 +1,5 @@
 /*  Toque - A source builder based on recipes.
-    Copyright (C) 2012, 2013, 2014 Antonio Diaz Diaz.
+    Copyright (C) 2012-2015 Antonio Diaz Diaz.
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -82,7 +82,8 @@ struct Error
 
 // Defined in main.cc
 extern int verbosity;
+void maybe_append_slash( std::string & arg );
+std::string my_getcwd();
 void show_error( const char * const msg, const int errcode = 0,
                  const bool help = false );
 std::string to_string( const long num, const unsigned width = 1 );
-void maybe_append_slash( std::string & arg );
