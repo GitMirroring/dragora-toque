@@ -365,6 +365,18 @@ int main( const int argc, const char * const argv[] )
     retval = RC::process_arguments( parser, argind );
     if( retval ) return retval;
 
+    for( ; argind < parser.arguments(); ++argind )
+      {
+      const std::string & arg = parser.argument( argind );
+      if( arg.find( '=' ) < arg.size() )		// variable
+        {
+        if( program_mode == m_install )
+          install_args.push_back( arg.c_str() );
+        else if( program_mode == m_order )
+          order_args.push_back( arg.c_str() );
+        }
+      }
+
     switch( program_mode )
       {
       case m_none:

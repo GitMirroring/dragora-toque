@@ -35,7 +35,7 @@ printf .
 printf .
 "${TOQUE}" build -N -h > /dev/null || fail=1
 printf .
-"${TOQUE}" install -N -h > /dev/null || fail=1
+"${TOQUE}" install -N -h tmpdir="${tmpdir}" > /dev/null || fail=1
 printf .
 "${TOQUE}" order -N -h > /dev/null || fail=1
 printf .

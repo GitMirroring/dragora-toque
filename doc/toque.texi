@@ -6,8 +6,8 @@
 @finalout
 @c %**end of header
 
-@set UPDATED 8 January 2015
-@set VERSION 0.1-pre33
+@set UPDATED 16 January 2015
+@set VERSION 0.1-pre34
 
 @dircategory Build systems
 @direntry
